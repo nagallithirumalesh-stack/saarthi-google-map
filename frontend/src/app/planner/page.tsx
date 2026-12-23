@@ -142,6 +142,7 @@ function PlannerContent() {
   const [selectedOrder, setSelectedOrder] = useState<number | null>(null);
   const [messages, setMessages] = useState<FullChatMsg[]>([]);
   const [loadingPlan, setLoadingPlan] = useState(false);
+  const [loaderRoute, setLoaderRoute] = useState<{ origin: string; destination: string } | null>(null);
   const [planStage, setPlanStage] = useState(0);
   const [loadingRefine, setLoadingRefine] = useState(false);
   const [savingTrip, setSavingTrip] = useState(false);
@@ -160,6 +161,15 @@ function PlannerContent() {
       }
 
       setLoadingPlan(true);
+      const fromToMatch = activePrompt.match(/from\s+([A-Za-z\s]+?)\s+to\s+([A-Za-z\s]+?)(?:\s+(?:with|under|for|by|on|\d)|[,.]|$)/i);
+      if (fromToMatch) {
+        setLoaderRoute({
+          origin: fromToMatch[1].trim(),
+          destination: fromToMatch[2].trim(),
+        });
+      } else {
+        setLoaderRoute({ origin: "Your Route", destination: "Best Match" });
+      }
       setFeedback(null);
       setSelectedOrder(null);
       setSavedTripId(null);
@@ -307,6 +317,7 @@ function PlannerContent() {
     const tripWord = tripType === "round_trip" ? "round-trip" : "one-way";
     const builtPrompt = `Plan a ${daysInput}-day ${mood} ${tripWord} ${travelMode} trip from ${o} to ${d} for ${travelers} people under ₹${budgetInr}`;
     setPrompt(builtPrompt);
+    setLoaderRoute({ origin: o, destination: d });
     setLoadingPlan(true);
     setFeedback(null);
     setSelectedOrder(null);
@@ -438,8 +449,8 @@ function PlannerContent() {
     <AppShell title="Travel Planner" isDemoMode={plan?.is_demo_mode}>
       <PlanningLoader
         visible={loadingPlan}
-        origin={originInput}
-        destination={destInput}
+        origin={loaderRoute?.origin ?? originInput}
+        destination={loaderRoute?.destination ?? destInput}
         days={daysInput}
         travelers={travelers}
         travelMode={travelMode}
@@ -848,39 +859,37 @@ function PlannerContent() {
                 </div>
               </div>
 
-              {/* Real-Time Open-Meteo Live Weather Strip */}
+              {/* Real-Time Open-Meteo Live Weather Strip (full-width rows so names never truncate) */}
               {(plan.itinerary.live_weather?.origin || plan.itinerary.live_weather?.destination) && (
-                <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-sky-50/60 px-4 py-2.5 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-800/70">
+                <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-sky-50/60 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/70">
                   {[plan.itinerary.live_weather.origin, plan.itinerary.live_weather.destination]
                     .filter((w): w is NonNullable<typeof w> => Boolean(w))
                     .map((w) => (
                       <div
                         key={w.place}
-                        className="flex items-center justify-between gap-2 rounded-xl bg-white/90 px-3 py-2 text-xs shadow-sm dark:bg-slate-900"
+                        className="flex items-center justify-between gap-3 rounded-xl bg-white/95 px-3 py-2 text-xs shadow-sm dark:bg-slate-900"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <CloudSun className="h-4 w-4 shrink-0 text-amber-500" />
                           <div className="min-w-0">
-                            <p className="truncate font-bold text-slate-900 dark:text-white">
-                              {w.place}
+                            <p className="font-bold text-slate-900 dark:text-white">
+                              {w.place}{" "}
+                              <span className="font-medium text-slate-500">· {w.condition}</span>
                             </p>
-                            <p className="truncate text-[10px] text-slate-500">{w.condition}</p>
                           </div>
                         </div>
-                        <div className="shrink-0 text-right">
-                          <p className="text-sm font-extrabold text-brand-700 dark:text-sky-300">
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-slate-500">
+                            <Droplets className="h-2.5 w-2.5 text-sky-500" />
+                            {w.humidity_pct}%
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-slate-500">
+                            <Wind className="h-2.5 w-2.5 text-slate-400" />
+                            {w.wind_kmh}km/h
+                          </span>
+                          <span className="text-sm font-extrabold text-brand-700 dark:text-sky-300">
                             {w.temperature_c}°C
-                          </p>
-                          <p className="flex items-center justify-end gap-1.5 text-[9px] text-slate-500">
-                            <span className="inline-flex items-center gap-0.5">
-                              <Droplets className="h-2.5 w-2.5" />
-                              {w.humidity_pct}%
-                            </span>
-                            <span className="inline-flex items-center gap-0.5">
-                              <Wind className="h-2.5 w-2.5" />
-                              {w.wind_kmh}km/h
-                            </span>
-                          </p>
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -1022,7 +1031,7 @@ function PlannerContent() {
                         : lower.includes("days")
                         ? "Make this a 3-day trip"
                         : lower.includes("starting")
-                        ? "Plan from Hyderabad to Goa"
+                        ? "Change route from [Origin] to [Destination]"
                         : question;
                       return (
                         <button

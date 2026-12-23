@@ -1,12 +1,13 @@
 import { clearAuth, getToken } from "@/lib/auth";
 import type {
   AgentTripResponse,
-  CorridorSummary,
+  CorridorsResponse,
   FavoritePlace,
   ForgotPasswordResponse,
   HealthResponse,
   Itinerary,
   RouteGeoJSON,
+  SpotlightDestination,
   TokenResponse,
   TravelPreference,
   Trip,
@@ -193,8 +194,19 @@ export const api = {
   deleteFavorite: (id: number) =>
     request<void>(`/api/favorites/${id}`, { method: "DELETE" }),
 
-  getCorridors: () =>
-    request<{ corridors: CorridorSummary[] }>("/api/agent/corridors", {}, false),
+  getCorridors: (params?: { region?: string; q?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.region && params.region !== "All") qs.set("region", params.region);
+    if (params?.q) qs.set("q", params.q);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<CorridorsResponse>(`/api/agent/corridors${suffix}`, {}, false);
+  },
+  getSpotlight: () =>
+    request<{ source: string; destinations: SpotlightDestination[] }>(
+      "/api/agent/spotlight",
+      {},
+      false
+    ),
   listCities: (params?: { region?: string; q?: string }) => {
     const qs = new URLSearchParams();
     if (params?.region && params.region !== "All") qs.set("region", params.region);

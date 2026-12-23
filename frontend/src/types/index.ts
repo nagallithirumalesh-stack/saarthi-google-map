@@ -203,6 +203,28 @@ export interface CorridorSummary {
   region?: string;
 }
 
+export interface CorridorsResponse {
+  total: number;
+  total_all?: number;
+  regions?: string[];
+  region_counts?: Record<string, number>;
+  corridors: CorridorSummary[];
+}
+
+export interface SpotlightDestination {
+  id: string;
+  name: string;
+  state: string;
+  image_key: string;
+  lat: number;
+  lng: number;
+  recommended_days: number;
+  prompt: string;
+  temperature_c: number | null;
+  condition: string | null;
+  is_live: boolean;
+}
+
 export interface CityEntry {
   name: string;
   state: string;

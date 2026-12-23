@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, Clock, Route } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Clock, Route, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { getCorridorImage } from "@/lib/media";
 import type { CorridorSummary } from "@/types";
@@ -12,11 +12,12 @@ interface CorridorCardsProps {
   onSelect?: (prompt: string, origin: string, destination: string, days: number) => void;
 }
 
-const REGIONS = ["All", "South", "West", "North", "East"];
-
 export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
   const [corridors, setCorridors] = useState<CorridorSummary[]>([]);
+  const [regions, setRegions] = useState<string[]>(["All"]);
+  const [regionCounts, setRegionCounts] = useState<Record<string, number>>({});
   const [region, setRegion] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
@@ -26,7 +27,17 @@ export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
     api
       .getCorridors()
       .then((res) => {
-        if (active) setCorridors(res.corridors);
+        if (!active) return;
+        setCorridors(res.corridors);
+        if (res.regions && res.regions.length > 0) {
+          setRegions(res.regions);
+        } else {
+          const derived = Array.from(new Set(res.corridors.map((c) => c.region || "South")));
+          setRegions(["All", ...derived]);
+        }
+        if (res.region_counts) {
+          setRegionCounts(res.region_counts);
+        }
       })
       .catch(() => {
         if (active) setError(true);
@@ -41,7 +52,7 @@ export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
 
   useEffect(() => {
     scrollerRef.current?.scrollTo({ left: 0, behavior: "smooth" });
-  }, [region]);
+  }, [region, searchQuery]);
 
   function scrollByCards(direction: "left" | "right") {
     const el = scrollerRef.current;
@@ -50,10 +61,17 @@ export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
     el.scrollBy({ left: direction === "left" ? -offset : offset, behavior: "smooth" });
   }
 
-  const visible =
-    region === "All"
-      ? corridors
-      : corridors.filter((c) => (c.region || "South").toLowerCase() === region.toLowerCase());
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const visible = corridors.filter((c) => {
+    const matchesRegion =
+      region === "All" || (c.region || "South").toLowerCase() === region.toLowerCase();
+    const matchesSearch =
+      !trimmedQuery ||
+      `${c.origin} ${c.destination} ${c.title} ${c.highway} ${c.region || ""}`
+        .toLowerCase()
+        .includes(trimmedQuery);
+    return matchesRegion && matchesSearch;
+  });
 
   if (loading) {
     return (
@@ -84,11 +102,12 @@ export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
 
   return (
     <div className="space-y-3">
-      {/* Compact single-row filter pills + desktop carousel arrows */}
-      <div className="flex items-center justify-between gap-2">
+      {/* Compact dynamic region filter pills + live route search + carousel arrows */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto">
-          {REGIONS.map((reg) => {
+          {regions.map((reg) => {
             const active = region === reg;
+            const count = regionCounts[reg];
             return (
               <button
                 key={reg}
@@ -101,33 +120,78 @@ export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
                 }`}
               >
                 {reg}
+                {typeof count === "number" ? ` (${count})` : ""}
               </button>
             );
           })}
-          <span className="shrink-0 pl-1 text-[11px] font-semibold text-slate-400">
-            {visible.length}
-          </span>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
-          <button
-            type="button"
-            onClick={() => scrollByCards("left")}
-            aria-label="Scroll routes left"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollByCards("right")}
-            aria-label="Scroll routes right"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 sm:w-48 sm:flex-none">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter routes..."
+              aria-label="Filter corridors"
+              className="h-8 w-full rounded-full border border-slate-200 bg-slate-50 pl-8 pr-3 text-[11px] font-semibold text-slate-800 outline-none transition focus:border-brand-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+            <button
+              type="button"
+              onClick={() => scrollByCards("left")}
+              aria-label="Scroll routes left"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollByCards("right")}
+              aria-label="Scroll routes right"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Empty filter fallback: instant 1-click dynamic live planning for ANY place */}
+      {visible.length === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-brand-200 bg-brand-50/50 px-4 py-4 text-xs dark:border-brand-800 dark:bg-brand-950/30">
+          <span className="font-medium text-slate-700 dark:text-slate-200">
+            No preset corridor matched &ldquo;{searchQuery.trim()}&rdquo; — plan it dynamically with live OSM &amp; AI!
+          </span>
+          {mode === "link" ? (
+            <Link
+              href={`/planner?prompt=${encodeURIComponent(`Plan a 3-day road trip to ${searchQuery.trim()}`)}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3.5 py-1.5 font-bold text-white hover:bg-brand-700"
+            >
+              Plan {searchQuery.trim()}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                onSelect?.(
+                  `Plan a 3-day road trip to ${searchQuery.trim()}`,
+                  "",
+                  searchQuery.trim(),
+                  3
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-3.5 py-1.5 font-bold text-white hover:bg-brand-700"
+            >
+              Plan {searchQuery.trim()}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Horizontal snap-scrolling carousel — saves ~80% vertical space */}
       <div

@@ -348,3 +348,38 @@ def test_follow_up_questions_for_missing_details(client: TestClient, alice):
     )
     assert complete.status_code == 200, complete.text
     assert complete.json()["follow_up_questions"] == []
+
+
+def test_dynamic_corridors_search_and_spotlight(client: TestClient, monkeypatch):
+    corridors = client.get("/api/agent/corridors")
+    assert corridors.status_code == 200
+    body = corridors.json()
+    assert body["total"] >= 20
+    assert body["region_counts"]["All"] == body["total_all"]
+    assert "South" in body["regions"]
+
+    filtered = client.get("/api/agent/corridors?q=Coorg")
+    assert filtered.status_code == 200
+    assert any(c["destination"] == "Coorg" for c in filtered.json()["corridors"])
+
+    class _FakeResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return [
+                {"current": {"temperature_2m": 24.4, "weather_code": 0}},
+                {"current": {"temperature_2m": 27.1, "weather_code": 2}},
+                {"current": {"temperature_2m": 30.8, "weather_code": 1}},
+                {"current": {"temperature_2m": 18.6, "weather_code": 3}},
+            ]
+
+    monkeypatch.setattr("app.api.agent._SPOTLIGHT_CACHE", None)
+    monkeypatch.setattr("app.api.agent.httpx.Client.get", lambda *_a, **_kw: _FakeResp())
+    spot = client.get("/api/agent/spotlight")
+    assert spot.status_code == 200
+    sbody = spot.json()
+    assert sbody["source"] == "open-meteo-live"
+    assert len(sbody["destinations"]) == 4
+    assert sbody["destinations"][0]["temperature_c"] == 24
+    assert sbody["destinations"][0]["condition"] == "Clear Sky"

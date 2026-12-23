@@ -1,12 +1,14 @@
-"""AI Agent router exposing /api/agent/plan, /api/agent/refine, corridors, and all cities."""
+"""AI Agent router exposing /api/agent/plan, /api/agent/refine, corridors, spotlight, and all cities."""
 
+import time
 from typing import Optional
 
+import httpx
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agent.dynamic_planner import load_cities_catalog, suggest_places
+from app.agent.dynamic_planner import WMO_WEATHER_CODES, load_cities_catalog, suggest_places
 from app.agent.maps_mcp_tool import list_demo_corridors
 from app.agent.travel_agent import plan_trip, refine_trip
 from app.core.database import get_db
@@ -16,6 +18,52 @@ from app.models.user import User
 from app.schemas.agent import AgentTripResponse, PlanRequest, RefineRequest
 
 router = APIRouter(prefix="/api/agent", tags=["AI Travel Agent"])
+
+_SPOTLIGHT_CACHE: tuple[float, list[dict]] | None = None
+_SPOTLIGHT_TTL_SECONDS = 900
+
+SPOTLIGHT_SEEDS: list[dict] = [
+    {
+        "id": "jaipur",
+        "name": "Jaipur",
+        "state": "Rajasthan",
+        "image_key": "jaipur",
+        "lat": 26.9124,
+        "lng": 75.7873,
+        "recommended_days": 3,
+        "prompt": "Plan a 3-day trip from New Delhi to Jaipur",
+    },
+    {
+        "id": "mysuru",
+        "name": "Mysuru",
+        "state": "Karnataka",
+        "image_key": "mysuru",
+        "lat": 12.2958,
+        "lng": 76.6394,
+        "recommended_days": 2,
+        "prompt": "Plan a 2-day trip from Bengaluru to Mysuru",
+    },
+    {
+        "id": "goa",
+        "name": "Goa",
+        "state": "Goa",
+        "image_key": "goa",
+        "lat": 15.2993,
+        "lng": 74.124,
+        "recommended_days": 3,
+        "prompt": "Plan a 3-day relaxed trip from Hyderabad to Goa",
+    },
+    {
+        "id": "kerala",
+        "name": "Kerala",
+        "state": "Munnar Hills",
+        "image_key": "munnar",
+        "lat": 10.0889,
+        "lng": 77.0595,
+        "recommended_days": 3,
+        "prompt": "Plan a 3-day trip from Kochi to Munnar",
+    },
+]
 
 # Expanded real-world Indian road-trip corridors served dynamically alongside core corridors
 EXTRA_CORRIDORS: list[dict] = [
@@ -254,18 +302,82 @@ EXTRA_CORRIDORS: list[dict] = [
 
 
 @router.get("/corridors")
-def get_corridors(region: Optional[str] = Query(default=None, max_length=30)) -> dict:
-    """Return 12 iconic Indian road-trip corridors filterable by region."""
+def get_corridors(
+    region: Optional[str] = Query(default=None, max_length=30),
+    q: Optional[str] = Query(default=None, max_length=80),
+) -> dict:
+    """Return Indian road-trip corridors dynamically filterable by region and keyword."""
     base = [{**c, "region": "South"} for c in list_demo_corridors()]
     all_corridors = base + EXTRA_CORRIDORS
+    region_counts: dict[str, int] = {"All": len(all_corridors)}
+    regions: list[str] = ["All"]
+    for c in all_corridors:
+        reg_label = str(c.get("region") or "South").strip()
+        if reg_label not in region_counts:
+            region_counts[reg_label] = 0
+            regions.append(reg_label)
+        region_counts[reg_label] += 1
+
+    filtered = all_corridors
     if region and region.strip().lower() != "all":
         reg = region.strip().lower()
-        all_corridors = [c for c in all_corridors if str(c.get("region", "")).lower() == reg]
+        filtered = [c for c in filtered if str(c.get("region", "")).lower() == reg]
+    if q and q.strip():
+        needle = q.strip().lower()
+        filtered = [
+            c
+            for c in filtered
+            if needle in f"{c.get('origin', '')} {c.get('destination', '')} {c.get('title', '')} {c.get('highway', '')} {c.get('region', '')}".lower()
+        ]
     return {
-        "total": len(all_corridors),
-        "regions": ["All", "South", "West", "North", "East"],
-        "corridors": all_corridors,
+        "total": len(filtered),
+        "total_all": len(all_corridors),
+        "regions": regions,
+        "region_counts": region_counts,
+        "corridors": filtered,
     }
+
+
+@router.get("/spotlight")
+def get_spotlight_destinations() -> dict:
+    """Return Home spotlight destinations enriched with live Open-Meteo current weather (15m cache)."""
+    global _SPOTLIGHT_CACHE
+    now = time.time()
+    if _SPOTLIGHT_CACHE and (now - _SPOTLIGHT_CACHE[0]) < _SPOTLIGHT_TTL_SECONDS:
+        items = _SPOTLIGHT_CACHE[1]
+        return {"source": "open-meteo-live-cache", "destinations": items}
+
+    items = [{**seed, "temperature_c": None, "condition": None, "is_live": False} for seed in SPOTLIGHT_SEEDS]
+    source = "static-fallback"
+    try:
+        lats = ",".join(str(s["lat"]) for s in SPOTLIGHT_SEEDS)
+        lngs = ",".join(str(s["lng"]) for s in SPOTLIGHT_SEEDS)
+        url = (
+            f"https://api.open-meteo.com/v1/forecast?latitude={lats}&longitude={lngs}"
+            "&current=temperature_2m,weather_code&timezone=auto"
+        )
+        with httpx.Client(timeout=4.5) as client:
+            resp = client.get(url)
+            resp.raise_for_status()
+            payload = resp.json()
+        results = payload if isinstance(payload, list) else [payload]
+        any_live = False
+        for idx, res in enumerate(results[: len(items)]):
+            cur = res.get("current") or {}
+            temp = cur.get("temperature_2m")
+            code = cur.get("weather_code")
+            if isinstance(temp, (int, float)):
+                items[idx]["temperature_c"] = round(float(temp))
+                items[idx]["condition"] = WMO_WEATHER_CODES.get(int(code), "Clear") if code is not None else "Clear"
+                items[idx]["is_live"] = True
+                any_live = True
+        if any_live:
+            source = "open-meteo-live"
+            _SPOTLIGHT_CACHE = (now, items)
+    except Exception:
+        pass
+
+    return {"source": source, "destinations": items}
 
 
 @router.get("/cities")

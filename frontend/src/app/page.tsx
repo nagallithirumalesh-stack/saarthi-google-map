@@ -1,15 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, MapPin, Play, Route, ShieldCheck, Sparkles } from "lucide-react";
 import { CorridorCards } from "@/components/CorridorCards";
+import { HomeLiveBadge } from "@/components/HomeLiveBadge";
 import { Navbar } from "@/components/Navbar";
+import { SpotlightDestinations } from "@/components/SpotlightDestinations";
 import { MEDIA } from "@/lib/media";
-
-const SPOTLIGHT_DESTINATIONS = [
-  { name: "Jaipur", image: MEDIA.jaipur, prompt: "Plan a 3-day trip from New Delhi to Jaipur" },
-  { name: "Mysuru", image: MEDIA.mysuru, prompt: "Plan a 2-day trip from Bengaluru to Mysuru" },
-  { name: "Goa", image: MEDIA.goa, prompt: "Plan a 3-day relaxed trip from Hyderabad to Goa" },
-  { name: "Kerala", image: MEDIA.munnar, prompt: "Plan a 3-day trip from Kochi to Munnar" },
-];
 
 export default function HomePage() {
   return (
@@ -66,10 +61,7 @@ export default function HomePage() {
               className="h-full w-full object-cover object-right"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent lg:bg-gradient-to-r lg:from-white/15 lg:via-transparent lg:to-transparent" />
-            <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/55 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Real-time routes · 24+ corridors
-            </div>
+            <HomeLiveBadge />
           </div>
         </section>
 
@@ -123,24 +115,8 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-4 grid grid-cols-4 gap-2 sm:gap-4">
-            {SPOTLIGHT_DESTINATIONS.map((dest) => (
-              <Link
-                key={dest.name}
-                href={`/planner?prompt=${encodeURIComponent(dest.prompt)}`}
-                className="group relative aspect-[3/4] overflow-hidden rounded-2xl shadow-sm transition hover:-translate-y-0.5 hover:shadow-card sm:aspect-[4/3]"
-              >
-                <img
-                  src={dest.image}
-                  alt={dest.name}
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent" />
-                <span className="absolute bottom-2 left-2 text-[11px] font-extrabold text-white drop-shadow sm:bottom-3 sm:left-3.5 sm:text-sm">
-                  {dest.name}
-                </span>
-              </Link>
-            ))}
+          <div className="mt-4">
+            <SpotlightDestinations />
           </div>
 
           <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
