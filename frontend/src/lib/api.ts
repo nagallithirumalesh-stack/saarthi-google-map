@@ -42,7 +42,8 @@ function parseErrorDetail(data: unknown, fallback: string): string {
 async function request<T>(
   path: string,
   options: RequestInit = {},
-  requiresAuth = true
+  requiresAuth = true,
+  timeoutMs = 4500
 ): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -56,11 +57,19 @@ async function request<T>(
     }
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-    cache: "no-store",
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      cache: "no-store",
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (res.status === 204) {
     return undefined as T;
@@ -84,7 +93,7 @@ async function request<T>(
 }
 
 export const api = {
-  health: () => request<HealthResponse>("/api/health", {}, false),
+  health: () => request<HealthResponse>("/api/health", {}, false, 2200),
 
   register: (payload: { email: string; full_name: string; password: string }) =>
     request<TokenResponse>(
@@ -192,13 +201,14 @@ export const api = {
     if (params?.region && params.region !== "All") qs.set("region", params.region);
     if (params?.q) qs.set("q", params.q);
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
-    return request<CorridorsResponse>(`/api/agent/corridors${suffix}`, {}, false);
+    return request<CorridorsResponse>(`/api/agent/corridors${suffix}`, {}, false, 2500);
   },
   getSpotlight: () =>
     request<{ source: string; destinations: SpotlightDestination[] }>(
       "/api/agent/spotlight",
       {},
-      false
+      false,
+      2200
     ),
   listCities: (params?: { region?: string; q?: string }) => {
     const qs = new URLSearchParams();
@@ -215,7 +225,8 @@ export const api = {
     request<{ query: string; places: import("@/types").CityEntry[] }>(
       `/api/agent/places/suggest?q=${encodeURIComponent(q)}`,
       {},
-      false
+      false,
+      2200
     ),
   planTrip: (payload: {
     prompt: string;
@@ -229,10 +240,15 @@ export const api = {
     trip_type?: "one_way" | "round_trip";
     mood?: string;
   }) =>
-    request<AgentTripResponse>("/api/agent/plan", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
+    request<AgentTripResponse>(
+      "/api/agent/plan",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+      true,
+      14000
+    ),
   refineTrip: (payload: {
     instruction: string;
     current_itinerary: Itinerary;

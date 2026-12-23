@@ -44,27 +44,24 @@ export function HeroBanner() {
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/50 to-slate-950/15" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/15" />
 
-      <div className="relative z-10 flex min-h-[340px] flex-col justify-between px-5 py-7 sm:min-h-[390px] sm:px-10 sm:py-10 lg:min-h-[420px] lg:px-12">
+      <div className="relative z-10 flex min-h-[260px] flex-col justify-between px-5 py-5 sm:min-h-[295px] sm:px-9 sm:py-7 lg:min-h-[310px]">
         {/* Top single clean live badge */}
         <HomeLiveBadge overlay />
 
         {/* Headline + Integrated Search Bar */}
-        <div className="mt-8 max-w-xl sm:mt-10">
-          <h1 className="text-[2.1rem] font-extrabold leading-[1.05] tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-[3.4rem]">
-            Plan Smart.
-            <br />
-            Travel <span className="text-sky-300">Better.</span>
+        <div className="mt-5 max-w-xl sm:mt-6">
+          <h1 className="text-[1.95rem] font-extrabold leading-[1.06] tracking-tight text-white drop-shadow-sm sm:text-4xl lg:text-[2.95rem]">
+            Plan Smart. Travel <span className="text-sky-300">Better.</span>
           </h1>
 
-          <p className="mt-3 max-w-md text-sm font-medium leading-relaxed text-white/85 sm:text-[15px]">
-            Real road routes, live weather, and personalized itineraries — ready in seconds, no
-            login needed.
+          <p className="mt-2 max-w-md text-xs font-medium leading-relaxed text-white/85 sm:text-sm">
+            Real road routes, live weather, and personalized itineraries — instant, no login needed.
           </p>
 
           {/* Integrated glassy command search bar */}
           <form
             onSubmit={handleSubmit}
-            className="mt-5 flex flex-col gap-2 rounded-2xl border border-white/25 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl sm:mt-6 sm:flex-row sm:items-center dark:bg-slate-900/95"
+            className="mt-4 flex flex-col gap-1.5 rounded-2xl border border-white/25 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl sm:flex-row sm:items-center dark:bg-slate-900/95"
           >
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -74,12 +71,12 @@ export function HeroBanner() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search city or route (e.g. Goa, Leh)..."
                 aria-label="Search any route or destination"
-                className="h-11 w-full rounded-xl bg-transparent pl-10 pr-3 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none dark:text-white"
+                className="h-10 w-full rounded-xl bg-transparent pl-10 pr-3 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none dark:text-white"
               />
             </div>
             <button
               type="submit"
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-sm font-bold text-white shadow-glow transition hover:bg-brand-700"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-5 text-sm font-bold text-white shadow-glow transition hover:bg-brand-700"
             >
               Start Planning
               <ArrowRight className="h-4 w-4" />
@@ -87,7 +84,7 @@ export function HeroBanner() {
           </form>
 
           {/* Subtle quick-launch chips + Live Demo link */}
-          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {QUICK_CHIPS.map((chip) => (
               <Link
                 key={chip.label}

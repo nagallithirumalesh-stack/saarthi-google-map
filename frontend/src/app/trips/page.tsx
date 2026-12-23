@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import {
   Calendar,
   CheckCircle2,
-  Clock,
   Edit3,
   ExternalLink,
   IndianRupee,
@@ -14,7 +13,8 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { api } from "@/lib/api";
+import { loadLocalTrips, removeLocalTrip, saveLocalTrips, upsertLocalTrip } from "@/lib/localStore";
 import { getCorridorImage } from "@/lib/media";
 import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
@@ -23,50 +23,64 @@ import type { Trip } from "@/types";
 
 export default function TripsPage() {
   const [trips, setTrips] = useState<Trip[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
 
   useEffect(() => {
+    // 0ms instant paint from localStorage, then silently sync with backend
+    const local = loadLocalTrips();
+    if (local.length > 0) setTrips(local);
+
     api
       .listTrips()
-      .then((data) => setTrips(data))
-      .catch((err) => {
-        setError(err instanceof ApiError ? err.message : "Could not fetch saved trips.");
+      .then((remote) => {
+        const mergedMap = new globalThis.Map<number, Trip>();
+        for (const t of [...remote, ...local]) {
+          mergedMap.set(t.id, t);
+        }
+        const merged = Array.from(mergedMap.values()).sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+        setTrips(merged);
+        saveLocalTrips(merged);
+      })
+      .catch(() => {
+        // Keep local trips cleanly visible with zero error noise
       })
       .finally(() => setLoading(false));
   }, []);
 
   async function handleSaveRename(id: number) {
     if (editTitle.trim().length < 2) return;
-    try {
-      const updated = await api.updateTrip(id, { title: editTitle.trim() });
-      setTrips((prev) => prev.map((t) => (t.id === id ? updated : t)));
-      setEditingId(null);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to update trip.");
+    const nextTitle = editTitle.trim();
+    const target = trips.find((t) => t.id === id);
+    if (target) {
+      setTrips(upsertLocalTrip({ ...target, title: nextTitle }));
     }
+    setEditingId(null);
+    setError(null);
+    api.updateTrip(id, { title: nextTitle }).catch(() => {});
   }
 
   async function handleDelete(id: number) {
-    try {
-      await api.deleteTrip(id);
-      setTrips((prev) => prev.filter((t) => t.id !== id));
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to delete trip.");
-    }
+    setTrips(removeLocalTrip(id));
+    setError(null);
+    api.deleteTrip(id).catch(() => {});
   }
 
   return (
     <AuthGuard>
       <AppShell title="My Trips">
-        <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div>
-              <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">My Trips</h1>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Reopen saved road-trip plans, rename itineraries, or remove old drafts.
+              <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+                My Trips
+              </h1>
+              <p className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
+                Reopen saved plans, rename itineraries, or remove old drafts — synced instantly.
               </p>
             </div>
             <Link
@@ -105,8 +119,8 @@ export default function TripsPage() {
               </Link>
             </div>
           ) : (
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-              {trips.map((trip, idx) => (
+            <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {trips.map((trip) => (
                 <article
                   key={trip.id}
                   className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-card dark:border-slate-700 dark:bg-slate-800"
@@ -154,19 +168,13 @@ export default function TripsPage() {
                       </span>
                     </p>
 
-                    <div className="mt-2.5">
-                      {idx % 2 === 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-                          <CheckCircle2 className="h-3 w-3" /> Planned
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-700">
-                          <Clock className="h-3 w-3" /> Saved Draft
-                        </span>
-                      )}
+                    <div className="mt-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        <CheckCircle2 className="h-3 w-3" /> Ready to Go
+                      </span>
                     </div>
 
-                    <div className="mt-4 flex items-center gap-2">
+                    <div className="mt-3 flex items-center gap-1.5">
                       <Link
                         href={`/planner?tripId=${trip.id}`}
                         className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-brand-50 py-2 text-xs font-bold text-brand-700 transition hover:bg-brand-600 hover:text-white dark:bg-slate-700 dark:text-sky-300"

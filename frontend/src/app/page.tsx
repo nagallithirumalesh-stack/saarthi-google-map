@@ -10,24 +10,24 @@ export default function HomePage() {
     <div className="min-h-screen bg-[#f4f7fc] dark:bg-[#0b1120]">
       <Navbar />
 
-      <main className="mx-auto max-w-7xl space-y-8 px-4 pb-28 pt-4 sm:space-y-10 sm:px-6 sm:pt-6 lg:pb-14">
-        {/* Commanding full-bleed hero with integrated live trip search */}
+      <main className="mx-auto max-w-7xl space-y-5 px-4 pb-24 pt-3 sm:space-y-6 sm:px-6 sm:pt-4 lg:pb-10">
+        {/* Commanding compact hero with integrated live trip search */}
         <HeroBanner />
 
-        {/* Open-canvas Trending Destinations (peeks cleanly above desktop fold) */}
+        {/* Open-canvas Trending Destinations (all 4 sit cleanly inside desktop fold) */}
         <section>
-          <div className="mb-4 flex items-end justify-between gap-3">
+          <div className="mb-2.5 flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+              <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
                 Trending Destinations
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-                Live weather right now — tap any place to launch an itinerary.
+              <p className="text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
+                Live weather right now — tap to launch an itinerary.
               </p>
             </div>
             <Link
               href="/planner"
-              className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-brand-600 transition hover:gap-1.5 hover:text-brand-700 sm:text-sm dark:text-sky-400"
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-brand-600 transition hover:gap-1.5 hover:text-brand-700 dark:text-sky-400"
             >
               Open Planner
               <ArrowRight className="h-3.5 w-3.5" />
@@ -38,19 +38,19 @@ export default function HomePage() {
 
         {/* Open-canvas horizontal Road-Trip Corridors carousel */}
         <section>
-          <div className="mb-4">
-            <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+          <div className="mb-2.5">
+            <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
               Popular Road Trips
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-              Curated Indian highway corridors with real distances, stops, and cost estimates.
+            <p className="text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
+              Curated highway corridors with distances, stops, and cost estimates.
             </p>
           </div>
           <CorridorCards mode="link" />
         </section>
 
-        {/* Quiet, refined bottom trust row (no loud boxy bar competing with hero) */}
-        <footer className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 border-t border-slate-200/80 pt-6 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        {/* Quiet, refined bottom trust row */}
+        <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-4 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Route className="h-3.5 w-3.5 text-brand-600" />
             Saarthi-Powered Travel Plans

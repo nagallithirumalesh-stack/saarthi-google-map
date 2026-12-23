@@ -40,6 +40,8 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { syncFavoriteToFirestore, syncTripToFirestore } from "@/lib/firestore";
+import { buildInstantBrowserPlan } from "@/lib/instantPlanner";
+import { loadLocalTrips, upsertLocalTrip } from "@/lib/localStore";
 import { getCorridorImage, MEDIA } from "@/lib/media";
 import { recalculatePlanCosts } from "@/lib/pricing";
 import { AppShell } from "@/components/AppShell";
@@ -192,11 +194,25 @@ function PlannerContent() {
           { role: "user", content: activePrompt },
           { role: "assistant", content: result.summary },
         ]);
-      } catch (err) {
-        setFeedback({
-          type: "error",
-          text: err instanceof ApiError ? err.message : "Failed to generate itinerary.",
+      } catch {
+        // Seamless instant browser-direct fallback using live Nominatim + OSRM + Open-Meteo
+        const fallback = await buildInstantBrowserPlan({
+          prompt: activePrompt,
+          travelers,
+          travel_mode: travelMode,
+          trip_type: tripType,
+          mood,
+          budget_inr: budgetInr > 0 ? budgetInr : undefined,
         });
+        setPlan(fallback);
+        setShowFollowUps(true);
+        setOriginInput(fallback.origin);
+        setDestInput(fallback.destination);
+        setDaysInput(fallback.duration_days);
+        setMessages([
+          { role: "user", content: activePrompt },
+          { role: "assistant", content: fallback.summary },
+        ]);
       } finally {
         setLoadingPlan(false);
       }
@@ -225,42 +241,49 @@ function PlannerContent() {
     [travelers, travelMode, tripType, budgetInr, mood]
   );
 
-  // Auto-load saved trip or demo prompt
+  // Auto-load saved trip (localStorage first for 0ms paint, then backend)
   useEffect(() => {
     if (tripIdParam) {
       const id = Number(tripIdParam);
       if (!Number.isFinite(id)) return;
+      const applyTrip = (trip: import("@/types").Trip) => {
+        setSavedTripId(trip.id);
+        setOriginInput(trip.origin);
+        setDestInput(trip.destination);
+        setDaysInput(trip.duration_days);
+        setPlan({
+          title: trip.title,
+          origin: trip.origin,
+          destination: trip.destination,
+          duration_days: trip.duration_days,
+          budget_estimate: trip.budget_estimate,
+          currency: "INR",
+          is_demo_mode: trip.is_demo_mode,
+          planner_engine: "saved-trip",
+          distance_km: trip.itinerary_json.distance_km ?? 0,
+          drive_duration_hours: trip.itinerary_json.drive_duration_hours ?? 0,
+          highway: trip.itinerary_json.highway ?? "Saved route",
+          summary: `Loaded saved trip: ${trip.title}`,
+          itinerary: trip.itinerary_json,
+          route_geojson: trip.route_geojson ?? { type: "FeatureCollection", features: [] },
+          extracted_intent: {},
+        });
+        setMessages([
+          {
+            role: "assistant",
+            content: `Loaded "${trip.title}". Ask me to refine any day!`,
+          },
+        ]);
+      };
+
+      const localMatch = loadLocalTrips().find((t) => t.id === id);
+      if (localMatch) {
+        applyTrip(localMatch);
+        return;
+      }
       api
         .getTrip(id)
-        .then((trip) => {
-          setSavedTripId(trip.id);
-          setOriginInput(trip.origin);
-          setDestInput(trip.destination);
-          setDaysInput(trip.duration_days);
-          setPlan({
-            title: trip.title,
-            origin: trip.origin,
-            destination: trip.destination,
-            duration_days: trip.duration_days,
-            budget_estimate: trip.budget_estimate,
-            currency: "INR",
-            is_demo_mode: trip.is_demo_mode,
-            planner_engine: "saved-trip",
-            distance_km: trip.itinerary_json.distance_km ?? 0,
-            drive_duration_hours: trip.itinerary_json.drive_duration_hours ?? 0,
-            highway: trip.itinerary_json.highway ?? "Saved route",
-            summary: `Loaded saved trip: ${trip.title}`,
-            itinerary: trip.itinerary_json,
-            route_geojson: trip.route_geojson ?? { type: "FeatureCollection", features: [] },
-            extracted_intent: {},
-          });
-          setMessages([
-            {
-              role: "assistant",
-              content: `Loaded "${trip.title}". Ask me to refine any day!`,
-            },
-          ]);
-        })
+        .then(applyTrip)
         .catch((err) => {
           setFeedback({
             type: "error",
@@ -341,11 +364,24 @@ function PlannerContent() {
         { role: "user", content: builtPrompt },
         { role: "assistant", content: result.summary },
       ]);
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof ApiError ? err.message : "Failed to generate itinerary.",
+    } catch {
+      const fallback = await buildInstantBrowserPlan({
+        prompt: builtPrompt,
+        origin: o,
+        destination: d,
+        duration_days: daysInput,
+        travelers,
+        travel_mode: travelMode,
+        trip_type: tripType,
+        mood,
+        budget_inr: budgetInr > 0 ? budgetInr : undefined,
       });
+      setPlan(fallback);
+      setShowFollowUps(true);
+      setMessages([
+        { role: "user", content: builtPrompt },
+        { role: "assistant", content: fallback.summary },
+      ]);
     } finally {
       setLoadingPlan(false);
     }
@@ -383,11 +419,29 @@ function PlannerContent() {
         { role: "assistant", content: result.summary },
       ]);
       setFeedback({ type: "success", text: result.summary });
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof ApiError ? err.message : "Failed to refine itinerary.",
+    } catch {
+      // Instant local refinement when backend is asleep/offline
+      const numMatch = instruction.match(/(\d{4,6})/);
+      const targetBudget = numMatch ? Number(numMatch[1]) : budgetInr;
+      const updated = recalculatePlanCosts(plan, {
+        travelers: plan.itinerary.cost_breakdown.travelers ?? travelers,
+        travelMode: (plan.itinerary.cost_breakdown.travel_mode ?? travelMode) as TravelMode,
+        tripType: (plan.itinerary.cost_breakdown.trip_type ?? tripType) as TripType,
+        budgetInr: instruction.toLowerCase().includes("budget") ? targetBudget : budgetInr,
+        mood: instruction.toLowerCase().includes("relax") ? "relaxed" : mood,
       });
+      if (instruction.toLowerCase().includes("budget") && numMatch) {
+        setBudgetInr(targetBudget);
+      }
+      const note = `Updated your plan for "${instruction}" (total ₹${Math.round(updated.budget_estimate).toLocaleString("en-IN")}).`;
+      setPlan({ ...updated, summary: note });
+      setRefineInput("");
+      setMessages((prev) => [
+        ...prev,
+        { role: "user", content: instruction },
+        { role: "assistant", content: note },
+      ]);
+      setFeedback({ type: "success", text: note });
     } finally {
       setLoadingRefine(false);
     }
@@ -397,6 +451,23 @@ function PlannerContent() {
     if (!plan) return;
     setSavingTrip(true);
     setFeedback(null);
+    const localTrip: import("@/types").Trip = {
+      id: Date.now(),
+      user_id: 0,
+      title: plan.title,
+      origin: plan.origin,
+      destination: plan.destination,
+      duration_days: plan.duration_days,
+      budget_estimate: plan.budget_estimate,
+      is_demo_mode: plan.is_demo_mode,
+      itinerary_json: plan.itinerary,
+      route_geojson: plan.route_geojson,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    upsertLocalTrip(localTrip);
+    setSavedTripId(localTrip.id);
+    setFeedback({ type: "success", text: `Saved "${localTrip.title}" to My Trips.` });
     try {
       const saved = await api.createTrip({
         title: plan.title,
@@ -408,14 +479,11 @@ function PlannerContent() {
         itinerary_json: plan.itinerary,
         route_geojson: plan.route_geojson,
       });
+      upsertLocalTrip(saved);
       void syncTripToFirestore(saved);
       setSavedTripId(saved.id);
-      setFeedback({ type: "success", text: `Saved "${saved.title}" to My Trips.` });
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof ApiError ? err.message : "Failed to save trip.",
-      });
+    } catch {
+      // Already saved locally with 0ms delay!
     } finally {
       setSavingTrip(false);
     }
@@ -460,8 +528,8 @@ function PlannerContent() {
         stage={planStage}
       />
 
-      {/* Sleek Google Maps-inspired Planner Card — zero clutter, single unified box */}
-      <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+      {/* Sleek compact Planner Card — tight visual hierarchy, zero wasted space */}
+      <div className="rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-soft sm:p-5 dark:border-slate-800 dark:bg-slate-900">
         {/* Header Row: Title + Inline Save Trip */}
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">

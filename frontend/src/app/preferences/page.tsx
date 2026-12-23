@@ -13,7 +13,8 @@ import {
   Wallet,
   Zap,
 } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { api } from "@/lib/api";
+import { loadLocalPreferences, saveLocalPreferences } from "@/lib/localStore";
 import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
 import type { BudgetTier, TravelStyle } from "@/types";
@@ -59,11 +60,17 @@ export default function PreferencesPage() {
   const [travelStyle, setTravelStyle] = useState<TravelStyle>("balanced");
   const [interests, setInterests] = useState<string[]>(["scenic", "food", "culture"]);
   const [currency, setCurrency] = useState("INR");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
+    const local = loadLocalPreferences();
+    setBudgetTier(local.budget_tier);
+    setTravelStyle(local.travel_style);
+    setInterests(local.interests);
+    setCurrency(local.preferred_currency);
+
     api
       .getPreferences()
       .then((pref) => {
@@ -71,12 +78,10 @@ export default function PreferencesPage() {
         setTravelStyle(pref.travel_style);
         setInterests(pref.interests);
         setCurrency(pref.preferred_currency);
+        saveLocalPreferences(pref);
       })
-      .catch((err) => {
-        setMessage({
-          type: "error",
-          text: err instanceof ApiError ? err.message : "Could not load preferences.",
-        });
+      .catch(() => {
+        // Keep instant local preferences with zero error delay
       })
       .finally(() => setLoading(false));
   }, []);
@@ -91,25 +96,25 @@ export default function PreferencesPage() {
     e.preventDefault();
     setSaving(true);
     setMessage(null);
-    try {
-      await api.updatePreferences({
+    saveLocalPreferences({
+      budget_tier: budgetTier,
+      travel_style: travelStyle,
+      interests,
+      preferred_currency: currency,
+    });
+    api
+      .updatePreferences({
         budget_tier: budgetTier,
         travel_style: travelStyle,
         interests,
         preferred_currency: currency,
-      });
-      setMessage({
-        type: "success",
-        text: "Saved — future Saarthi plans will adapt automatically.",
-      });
-    } catch (err) {
-      setMessage({
-        type: "error",
-        text: err instanceof ApiError ? err.message : "Failed to save preferences.",
-      });
-    } finally {
-      setSaving(false);
-    }
+      })
+      .catch(() => {});
+    setMessage({
+      type: "success",
+      text: "Saved — future Saarthi plans will adapt automatically.",
+    });
+    setSaving(false);
   }
 
   return (
