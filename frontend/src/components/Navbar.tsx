@@ -157,9 +157,9 @@ export function Navbar({ isDemoMode }: NavbarProps) {
               isLive={!effectiveDemo}
               label={
                 effectiveDemo
-                  ? "Demo Mode — Simulated Map Data"
+                  ? "Demo Mode"
                   : routingMode === "google-maps-live"
-                  ? "Live Google Maps"
+                  ? "Google Maps"
                   : "Live OSM + AI"
               }
             />
@@ -289,7 +289,7 @@ export function Navbar({ isDemoMode }: NavbarProps) {
             <ThemeToggle />
           </div>
 
-          {pathname !== "/planner" && (
+          {pathname !== "/" && pathname !== "/planner" && (
             <Link
               href="/planner"
               className="hidden rounded-full bg-brand-600 px-4 py-2 text-xs font-bold text-white shadow-glow transition hover:bg-brand-700 sm:inline-flex"

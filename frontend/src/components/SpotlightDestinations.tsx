@@ -74,7 +74,7 @@ function resolveSpotImage(key: string): string {
   return map[key] || MEDIA.hero;
 }
 
-export function SpotlightDestinations() {
+export function SpotlightDestinations({ showSearch = true }: { showSearch?: boolean }) {
   const router = useRouter();
   const [spots, setSpots] = useState<SpotlightDestination[]>(FALLBACK_SPOTS);
   const [quickQuery, setQuickQuery] = useState("");
@@ -140,37 +140,39 @@ export function SpotlightDestinations() {
   return (
     <div className="space-y-4">
       {/* Compact anywhere-on-Earth live search launcher */}
-      <form
-        onSubmit={handleQuickPlan}
-        className="flex flex-col gap-2 rounded-2xl border border-slate-200/90 bg-slate-50/80 p-1.5 sm:flex-row sm:items-center dark:border-slate-700 dark:bg-slate-800/60"
-      >
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={quickQuery}
-            onChange={(e) => setQuickQuery(e.target.value)}
-            placeholder="Search any route or city (e.g. Hyderabad to Goa, Leh, Paris)..."
-            aria-label="Quick trip search"
-            className="h-10 w-full rounded-xl bg-transparent pl-9 pr-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none dark:text-white"
-          />
-        </div>
-        <button
-          type="submit"
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700"
+      {showSearch && (
+        <form
+          onSubmit={handleQuickPlan}
+          className="flex flex-col gap-2 rounded-2xl border border-slate-200/90 bg-slate-50/80 p-1.5 sm:flex-row sm:items-center dark:border-slate-700 dark:bg-slate-800/60"
         >
-          Plan Live
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
-      </form>
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={quickQuery}
+              onChange={(e) => setQuickQuery(e.target.value)}
+              placeholder="Search any route or city (e.g. Hyderabad to Goa, Leh, Paris)..."
+              aria-label="Quick trip search"
+              className="h-10 w-full rounded-xl bg-transparent pl-9 pr-3 text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none dark:text-white"
+            />
+          </div>
+          <button
+            type="submit"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700"
+          >
+            Plan Live
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </form>
+      )}
 
       {/* Spotlight cards with real-time Open-Meteo weather badges */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         {spots.map((dest) => (
           <Link
             key={dest.id}
             href={`/planner?prompt=${encodeURIComponent(dest.prompt)}`}
-            className="group relative aspect-[4/3] overflow-hidden rounded-2xl shadow-sm transition hover:-translate-y-0.5 hover:shadow-card"
+            className="group relative aspect-[16/11] overflow-hidden rounded-2xl shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-card"
           >
             <img
               src={resolveSpotImage(dest.image_key)}

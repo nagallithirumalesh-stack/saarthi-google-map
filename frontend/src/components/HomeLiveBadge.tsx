@@ -3,8 +3,12 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
-export function HomeLiveBadge() {
-  const [text, setText] = useState("Live routes · Real-time weather");
+interface HomeLiveBadgeProps {
+  overlay?: boolean;
+}
+
+export function HomeLiveBadge({ overlay = false }: HomeLiveBadgeProps) {
+  const [text, setText] = useState("Live OSM · Real-time weather");
   const [isLive, setIsLive] = useState(true);
 
   useEffect(() => {
@@ -23,12 +27,25 @@ export function HomeLiveBadge() {
         : health.routing_mode === "osm-osrm-live"
         ? "Live OSM + AI"
         : "Demo Mode";
-      setText(`${modeLabel} · ${total} routes`);
+      setText(`${modeLabel} · ${total} routes · Real-time weather`);
     });
     return () => {
       active = false;
     };
   }, []);
+
+  if (overlay) {
+    return (
+      <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-slate-950/40 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+        <span
+          className={`h-2 w-2 rounded-full ${
+            isLive ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-amber-400"
+          }`}
+        />
+        {text}
+      </span>
+    );
+  }
 
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/60 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
