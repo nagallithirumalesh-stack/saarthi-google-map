@@ -1,0 +1,581 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "currency": "INR",
+    "note": "Simulated geographical dataset for Demo Mode when GOOGLE_MAPS_API_KEY is absent."
+  },
+  "corridors": {
+    "tirupati-bengaluru": {
+      "id": "tirupati-bengaluru",
+      "title": "Tirupati to Bengaluru Heritage & Highway Road Trip",
+      "origin": "Tirupati",
+      "destination": "Bengaluru",
+      "aliases": ["tirupati", "tirumala", "bengaluru", "bangalore", "blr"],
+      "distance_km": 252,
+      "drive_duration_hours": 5.5,
+      "highway": "NH 75 & NH 69 (via Chittoor, Palamaner, Kolar)",
+      "recommended_days": 2,
+      "base_fuel_cost_inr": 1950,
+      "route_geojson": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "name": "Tirupati – Bengaluru Highway Route",
+              "distance_km": 252,
+              "is_demo_mode": true
+            },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [79.4192, 13.6288],
+                [79.3125, 13.5912],
+                [79.1003, 13.2172],
+                [78.7495, 13.2007],
+                [78.3834, 13.1333],
+                [78.1291, 13.1367],
+                [77.9344, 13.0736],
+                [77.75, 12.9912],
+                [77.5946, 12.9716]
+              ]
+            }
+          }
+        ]
+      },
+      "stops": [
+        {
+          "id": "tb-1",
+          "name": "Sri Padmavathi Ammavari Temple",
+          "category": "heritage",
+          "lat": 13.6062,
+          "lng": 79.4494,
+          "duration_mins": 60,
+          "estimated_cost_inr": 150,
+          "best_time": "Morning",
+          "description": "Sacred shrine in Tiruchanur, ideal start before hitting the highway."
+        },
+        {
+          "id": "tb-2",
+          "name": "Chandragiri Fort & Palace",
+          "category": "heritage",
+          "lat": 13.5844,
+          "lng": 79.3183,
+          "duration_mins": 75,
+          "estimated_cost_inr": 100,
+          "best_time": "Morning",
+          "description": "11th-century Vijayanagara hill fort with sweeping valley views and museum."
+        },
+        {
+          "id": "tb-3",
+          "name": "Sri Kanipakam Vinayaka Temple",
+          "category": "culture",
+          "lat": 13.2797,
+          "lng": 79.0422,
+          "duration_mins": 50,
+          "estimated_cost_inr": 100,
+          "best_time": "Late Morning",
+          "description": "Historic temple town just off the Chittoor highway corridor."
+        },
+        {
+          "id": "tb-4",
+          "name": "Koundinya Wildlife Sanctuary Viewpoint",
+          "category": "nature",
+          "lat": 13.0476,
+          "lng": 78.6416,
+          "duration_mins": 90,
+          "estimated_cost_inr": 250,
+          "best_time": "Afternoon",
+          "description": "Lush deciduous forest stretch known for scenic ghat roads and birdlife."
+        },
+        {
+          "id": "tb-5",
+          "name": "Kotilingeshwara Temple, Kammasandra",
+          "category": "culture",
+          "lat": 12.9762,
+          "lng": 78.2686,
+          "duration_mins": 60,
+          "estimated_cost_inr": 100,
+          "best_time": "Afternoon",
+          "description": "Iconic spiritual complex famous for its towering 108-ft Shiva Lingam."
+        },
+        {
+          "id": "tb-6",
+          "name": "Antaragange Hill Caves",
+          "category": "adventure",
+          "lat": 13.1404,
+          "lng": 78.1003,
+          "duration_mins": 90,
+          "estimated_cost_inr": 200,
+          "best_time": "Evening",
+          "description": "Volcanic rock formations near Kolar great for a quick sunrise/sunset trek."
+        },
+        {
+          "id": "tb-7",
+          "name": "Lalbagh Botanical Garden",
+          "category": "nature",
+          "lat": 12.9507,
+          "lng": 77.5848,
+          "duration_mins": 90,
+          "estimated_cost_inr": 80,
+          "best_time": "Evening",
+          "description": "Historic 240-acre garden and glasshouse in the heart of Bengaluru."
+        },
+        {
+          "id": "tb-8",
+          "name": "Bangalore Palace",
+          "category": "heritage",
+          "lat": 12.9988,
+          "lng": 77.5921,
+          "duration_mins": 75,
+          "estimated_cost_inr": 280,
+          "best_time": "Morning",
+          "description": "Tudor-style royal palace featuring ornate woodwork and vintage memorabilia."
+        }
+      ],
+      "restaurants": [
+        {
+          "id": "tb-r1",
+          "name": "Minerva Coffee Shop, Tirupati",
+          "category": "food",
+          "cuisine": "South Indian Vegetarian",
+          "lat": 13.6352,
+          "lng": 79.4235,
+          "estimated_cost_inr": 350,
+          "best_time": "Breakfast",
+          "description": "Crisp ghee roast dosas and filter coffee to kick off the drive."
+        },
+        {
+          "id": "tb-r2",
+          "name": "Nandi Upachar, Palamaner Highway",
+          "category": "food",
+          "cuisine": "Highway Tiffin & Andhra Meals",
+          "lat": 13.1991,
+          "lng": 78.7429,
+          "estimated_cost_inr": 450,
+          "best_time": "Lunch",
+          "description": "Clean family highway stop with spicy Andhra thali and snacks."
+        },
+        {
+          "id": "tb-r3",
+          "name": "Woody's Highway Stop, Kolar",
+          "category": "food",
+          "cuisine": "Multi-cuisine Family Dining",
+          "lat": 13.1338,
+          "lng": 78.1495,
+          "estimated_cost_inr": 500,
+          "best_time": "Tea / Snacks",
+          "description": "Popular NH 75 pit stop known for hot idlis, bondas, and coffee."
+        },
+        {
+          "id": "tb-r4",
+          "name": "Vidyarthi Bhavan, Basavanagudi",
+          "category": "food",
+          "cuisine": "Classic Bengaluru Tiffin",
+          "lat": 12.945,
+          "lng": 77.5714,
+          "estimated_cost_inr": 400,
+          "best_time": "Breakfast",
+          "description": "Legendary 1943 eatery famous for buttery masala dosa."
+        },
+        {
+          "id": "tb-r5",
+          "name": "MTR (Mavalli Tiffin Rooms)",
+          "category": "food",
+          "cuisine": "Heritage Karnataka",
+          "lat": 12.9552,
+          "lng": 77.5855,
+          "estimated_cost_inr": 600,
+          "best_time": "Dinner",
+          "description": "Iconic Bengaluru institution serving rava idli and festive thalis."
+        }
+      ],
+      "stays": [
+        { "tier": "budget", "name": "Highway Residency Kolar", "cost_per_night_inr": 1400 },
+        { "tier": "moderate", "name": "Greenpark Central Indiranagar", "cost_per_night_inr": 3200 },
+        { "tier": "comfort", "name": "St. Marks Boutique Hotel", "cost_per_night_inr": 5500 },
+        { "tier": "luxury", "name": "The Leela Palace Bengaluru", "cost_per_night_inr": 14000 }
+      ]
+    },
+    "bengaluru-coorg": {
+      "id": "bengaluru-coorg",
+      "title": "Bengaluru to Coorg Coffee & Misty Hills Drive",
+      "origin": "Bengaluru",
+      "destination": "Coorg",
+      "aliases": ["bengaluru", "bangalore", "blr", "coorg", "kodagu", "madikeri"],
+      "distance_km": 265,
+      "drive_duration_hours": 6.0,
+      "highway": "NH 275 (via Mysuru Expressway & Kushalnagar)",
+      "recommended_days": 3,
+      "base_fuel_cost_inr": 2100,
+      "route_geojson": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "name": "Bengaluru – Coorg Scenic Route",
+              "distance_km": 265,
+              "is_demo_mode": true
+            },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [77.5946, 12.9716],
+                [77.2812, 12.7209],
+                [76.8951, 12.5218],
+                [76.6394, 12.2958],
+                [76.3388, 12.3106],
+                [75.9598, 12.4567],
+                [75.7382, 12.4244]
+              ]
+            }
+          }
+        ]
+      },
+      "stops": [
+        {
+          "id": "bc-1",
+          "name": "Ranganathittu Bird Sanctuary",
+          "category": "nature",
+          "lat": 12.4244,
+          "lng": 76.6563,
+          "duration_mins": 90,
+          "estimated_cost_inr": 300,
+          "best_time": "Morning",
+          "description": "Serene riverine islets along the Kaveri with boat rides and migratory birds."
+        },
+        {
+          "id": "bc-2",
+          "name": "Namdroling Monastery (Golden Temple)",
+          "category": "culture",
+          "lat": 12.4307,
+          "lng": 75.9669,
+          "duration_mins": 75,
+          "estimated_cost_inr": 0,
+          "best_time": "Late Morning",
+          "description": "Vibrant Tibetan Buddhist monastery in Bylakuppe with towering gilded statues."
+        },
+        {
+          "id": "bc-3",
+          "name": "Dubare Elephant Camp",
+          "category": "nature",
+          "lat": 12.3712,
+          "lng": 75.9061,
+          "duration_mins": 120,
+          "estimated_cost_inr": 800,
+          "best_time": "Morning",
+          "description": "Riverside forest camp across the Kaveri offering eco-walks and rafting nearby."
+        },
+        {
+          "id": "bc-4",
+          "name": "Abbey Falls",
+          "category": "scenic",
+          "lat": 12.4586,
+          "lng": 75.7161,
+          "duration_mins": 60,
+          "estimated_cost_inr": 50,
+          "best_time": "Afternoon",
+          "description": "Roaring 70-ft cascade tucked inside aromatic coffee and spice estates."
+        },
+        {
+          "id": "bc-5",
+          "name": "Raja's Seat Sunset Viewpoint",
+          "category": "scenic",
+          "lat": 12.4148,
+          "lng": 75.7368,
+          "duration_mins": 60,
+          "estimated_cost_inr": 40,
+          "best_time": "Sunset",
+          "description": "Manicured hilltop garden overlooking layered misty valleys of Kodagu."
+        },
+        {
+          "id": "bc-6",
+          "name": "Madikeri Fort & Museum",
+          "category": "heritage",
+          "lat": 12.4212,
+          "lng": 75.7385,
+          "duration_mins": 60,
+          "estimated_cost_inr": 50,
+          "best_time": "Morning",
+          "description": "Historic stone fort in the town center with panoramic views and chapel museum."
+        },
+        {
+          "id": "bc-7",
+          "name": "Mandalpatti Viewpoint",
+          "category": "adventure",
+          "lat": 12.5535,
+          "lng": 75.7106,
+          "duration_mins": 150,
+          "estimated_cost_inr": 1800,
+          "best_time": "Early Morning",
+          "description": "4x4 jeep climb to cloud-kissed ridge lines in Pushpagiri reserve."
+        },
+        {
+          "id": "bc-8",
+          "name": "Talacauvery & Bhagamandala",
+          "category": "culture",
+          "lat": 12.3853,
+          "lng": 75.4904,
+          "duration_mins": 120,
+          "estimated_cost_inr": 100,
+          "best_time": "Afternoon",
+          "description": "Sacred origin of river Kaveri perched high in the Brahmagiri hills."
+        }
+      ],
+      "restaurants": [
+        {
+          "id": "bc-r1",
+          "name": "Lokaruchi, Ramanagara",
+          "category": "food",
+          "cuisine": "Karnataka Breakfast",
+          "lat": 12.7192,
+          "lng": 77.2798,
+          "estimated_cost_inr": 350,
+          "best_time": "Breakfast",
+          "description": "Expressway favorite famous for soft thatte idli and strong filter coffee."
+        },
+        {
+          "id": "bc-r2",
+          "name": "Taste of Coorg, Kushalnagar",
+          "category": "food",
+          "cuisine": "Traditional Kodava",
+          "lat": 12.4562,
+          "lng": 75.9554,
+          "estimated_cost_inr": 550,
+          "best_time": "Lunch",
+          "description": "Authentic akki rotti, pandi curry, and bamboo shoot delicacies."
+        },
+        {
+          "id": "bc-r3",
+          "name": "Coorg Cuisine, Madikeri",
+          "category": "food",
+          "cuisine": "Kodava Home-Style",
+          "lat": 12.4231,
+          "lng": 75.7364,
+          "estimated_cost_inr": 650,
+          "best_time": "Dinner",
+          "description": "Cozy local favorite for kadambuttu, chicken curry, and homemade wine."
+        },
+        {
+          "id": "bc-r4",
+          "name": "Ainmane Cafe & Specialty Store",
+          "category": "food",
+          "cuisine": "Estate Coffee & Bakery",
+          "lat": 12.4201,
+          "lng": 75.7399,
+          "estimated_cost_inr": 400,
+          "best_time": "Tea / Snacks",
+          "description": "Single-origin Kodagu pour-overs, honey cakes, and pepper chocolates."
+        },
+        {
+          "id": "bc-r5",
+          "name": "Raintree Restaurant, Madikeri",
+          "category": "food",
+          "cuisine": "South Indian & Malnad",
+          "lat": 12.4252,
+          "lng": 75.7418,
+          "estimated_cost_inr": 750,
+          "best_time": "Lunch",
+          "description": "Garden-courtyard dining serving fresh estate-inspired coastal & hill dishes."
+        }
+      ],
+      "stays": [
+        { "tier": "budget", "name": "Kodagu Backpackers Homestay", "cost_per_night_inr": 1500 },
+        { "tier": "moderate", "name": "Misty Coffee Estate Cottages", "cost_per_night_inr": 3500 },
+        { "tier": "comfort", "name": "Club Mahindra Madikeri View", "cost_per_night_inr": 6500 },
+        { "tier": "luxury", "name": "Evolve Back Coorg", "cost_per_night_inr": 18000 }
+      ]
+    },
+    "chennai-pondicherry": {
+      "id": "chennai-pondicherry",
+      "title": "Chennai to Pondicherry East Coast Road Escape",
+      "origin": "Chennai",
+      "destination": "Pondicherry",
+      "aliases": ["chennai", "madras", "pondicherry", "puducherry", "pondy", "mahabalipuram"],
+      "distance_km": 155,
+      "drive_duration_hours": 3.5,
+      "highway": "East Coast Road (ECR / NH 332A)",
+      "recommended_days": 2,
+      "base_fuel_cost_inr": 1250,
+      "route_geojson": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "name": "Chennai – Pondicherry ECR Coastal Route",
+              "distance_km": 155,
+              "is_demo_mode": true
+            },
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [80.2707, 13.0827],
+                [80.2543, 12.8235],
+                [80.1945, 12.6208],
+                [80.0258, 12.3931],
+                [79.9089, 12.2389],
+                [79.8551, 12.0069],
+                [79.8358, 11.9341]
+              ]
+            }
+          }
+        ]
+      },
+      "stops": [
+        {
+          "id": "cp-1",
+          "name": "Dakshinachitra Heritage Museum",
+          "category": "culture",
+          "lat": 12.8235,
+          "lng": 80.2423,
+          "duration_mins": 90,
+          "estimated_cost_inr": 250,
+          "best_time": "Morning",
+          "description": "Living-history village showcasing traditional South Indian architecture and crafts."
+        },
+        {
+          "id": "cp-2",
+          "name": "Shore Temple, Mahabalipuram",
+          "category": "heritage",
+          "lat": 12.6162,
+          "lng": 80.1993,
+          "duration_mins": 75,
+          "estimated_cost_inr": 80,
+          "best_time": "Morning",
+          "description": "UNESCO-listed 8th-century granite temple overlooking the Bay of Bengal."
+        },
+        {
+          "id": "cp-3",
+          "name": "Five Rathas & Arjuna's Penance",
+          "category": "heritage",
+          "lat": 12.6095,
+          "lng": 80.1897,
+          "duration_mins": 60,
+          "estimated_cost_inr": 80,
+          "best_time": "Late Morning",
+          "description": "Remarkable monolithic rock-cut chariots sculpted by the Pallava dynasty."
+        },
+        {
+          "id": "cp-4",
+          "name": "Alamparai Fort Ruins",
+          "category": "scenic",
+          "lat": 12.2647,
+          "lng": 80.0114,
+          "duration_mins": 50,
+          "estimated_cost_inr": 0,
+          "best_time": "Afternoon",
+          "description": "Quiet seaside brick fort perched beside turquoise backwaters and fishing boats."
+        },
+        {
+          "id": "cp-5",
+          "name": "Auroville & Matrimandir Viewing Point",
+          "category": "culture",
+          "lat": 12.0069,
+          "lng": 79.8106,
+          "duration_mins": 90,
+          "estimated_cost_inr": 0,
+          "best_time": "Morning",
+          "description": "Peaceful experimental township with shaded forest paths and golden geodesic sphere."
+        },
+        {
+          "id": "cp-6",
+          "name": "White Town & French Quarter Walk",
+          "category": "heritage",
+          "lat": 11.9338,
+          "lng": 79.8351,
+          "duration_mins": 90,
+          "estimated_cost_inr": 0,
+          "best_time": "Afternoon",
+          "description": "Mustard-yellow colonial villas, bougainvillea lanes, and breezy seaside cafés."
+        },
+        {
+          "id": "cp-7",
+          "name": "Rock Beach (Promenade) Evening Stroll",
+          "category": "scenic",
+          "lat": 11.9315,
+          "lng": 79.8364,
+          "duration_mins": 75,
+          "estimated_cost_inr": 0,
+          "best_time": "Sunset",
+          "description": "Car-free coastal boardwalk ideal for sea breeze, ice cream, and sunset photos."
+        },
+        {
+          "id": "cp-8",
+          "name": "Paradise Beach (Chunnambar Boat House)",
+          "category": "nature",
+          "lat": 11.8699,
+          "lng": 79.8186,
+          "duration_mins": 120,
+          "estimated_cost_inr": 450,
+          "best_time": "Afternoon",
+          "description": "Scenic backwater ferry leading to a golden-sand island beach."
+        }
+      ],
+      "restaurants": [
+        {
+          "id": "cp-r1",
+          "name": "Gecko Cafe, ECR Kovalam",
+          "category": "food",
+          "cuisine": "Coastal Cafe & Breakfast",
+          "lat": 12.7891,
+          "lng": 80.2495,
+          "estimated_cost_inr": 450,
+          "best_time": "Breakfast",
+          "description": "Breezy open-air surfer cafe with smoothie bowls, coffee, and eggs."
+        },
+        {
+          "id": "cp-r2",
+          "name": "Moonrakers, Mahabalipuram",
+          "category": "food",
+          "cuisine": "Fresh Seafood & Grill",
+          "lat": 12.6224,
+          "lng": 80.1948,
+          "estimated_cost_inr": 750,
+          "best_time": "Lunch",
+          "description": "Relaxed coastal shack famous for garlic butter prawns and grilled catch."
+        },
+        {
+          "id": "cp-r3",
+          "name": "Coromandel Cafe, White Town",
+          "category": "food",
+          "cuisine": "French-Tamil Bistro",
+          "lat": 11.9349,
+          "lng": 79.8339,
+          "estimated_cost_inr": 900,
+          "best_time": "Dinner",
+          "description": "Pink heritage villa serving artisanal wood-fired plates and mocktails."
+        },
+        {
+          "id": "cp-r4",
+          "name": "Baker Street, Bussy Street",
+          "category": "food",
+          "cuisine": "French Bakery & Patisserie",
+          "lat": 11.9301,
+          "lng": 79.8295,
+          "estimated_cost_inr": 450,
+          "best_time": "Breakfast",
+          "description": "Flaky croissants, quiches, and espresso straight out of a Parisian playbook."
+        },
+        {
+          "id": "cp-r5",
+          "name": "Tanto Pizzeria, Auroville Road",
+          "category": "food",
+          "cuisine": "Wood-Fired Italian",
+          "lat": 11.9942,
+          "lng": 79.8195,
+          "estimated_cost_inr": 650,
+          "best_time": "Lunch",
+          "description": "Organic wood-fired sourdough pizzas nestled in lush Auroville greenery."
+        }
+      ],
+      "stays": [
+        { "tier": "budget", "name": "Micasa Hostel White Town", "cost_per_night_inr": 1200 },
+        { "tier": "moderate", "name": "Villa Shanti Heritage Stay", "cost_per_night_inr": 3800 },
+        { "tier": "comfort", "name": "La Villa Boutique Hotel", "cost_per_night_inr": 7200 },
+        { "tier": "luxury", "name": "Palais de Mahe CGH Earth", "cost_per_night_inr": 15000 }
+      ]
+    }
+  }
+}

@@ -1,0 +1,160 @@
+@import "leaflet/dist/leaflet.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --saarthi-bg: #f4f7fc;
+  --saarthi-surface: #ffffff;
+  --saarthi-border: #e2e8f0;
+  --saarthi-text: #0f172a;
+  --saarthi-muted: #64748b;
+  --saarthi-primary: #1d6bf3;
+  --saarthi-primary-hover: #1554cc;
+  --saarthi-success: #059669;
+  --saarthi-warning: #d97706;
+  --saarthi-danger: #e11d48;
+  --saarthi-food: #ea580c;
+}
+
+html.dark {
+  --saarthi-bg: #0b1120;
+  --saarthi-surface: #0f172a;
+  --saarthi-border: #1e293b;
+  --saarthi-text: #f1f5f9;
+  --saarthi-muted: #94a3b8;
+}
+
+html,
+body {
+  min-height: 100%;
+  overflow-x: hidden;
+  background-color: var(--saarthi-bg);
+  color: var(--saarthi-text);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+.safe-bottom {
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.numbered-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-weight: 800;
+  font-size: 12px;
+  color: #ffffff;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.numbered-pin--stop {
+  background: linear-gradient(135deg, #2563eb, #1d6bf3);
+}
+
+.numbered-pin--food {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+}
+
+.numbered-pin--endpoint {
+  background: linear-gradient(135deg, #f43f5e, #e11d48);
+}
+
+.numbered-pin--active {
+  background: #0f172a;
+  transform: scale(1.28);
+  border-color: #facc15;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+}
+
+.google-ai-gradient {
+  background: linear-gradient(90deg, #1d6bf3 0%, #3b82f6 45%, #0ea5e9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes routeDraw {
+  0% {
+    stroke-dashoffset: 420;
+  }
+  70% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vehicleGlide {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes shimmerSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-route-draw {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: routeDraw 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-vehicle-glide {
+  offset-path: path("M 36 86 C 120 18, 220 118, 304 42");
+  offset-rotate: auto;
+  animation: vehicleGlide 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 4s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  animation: shimmerSlide 1.8s infinite;
+}

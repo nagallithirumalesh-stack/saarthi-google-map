@@ -1,0 +1,26 @@
+# Backend dependencies — Zero-cost stack
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.9.0
+pydantic-settings>=2.5.0
+email-validator>=2.2.0
+
+# Database (PostgreSQL in prod via psycopg, SQLite fallback for local runs)
+sqlalchemy>=2.0.35
+psycopg[binary]>=3.2.0
+
+# Auth & Security
+python-jose[cryptography]>=3.3.0
+bcrypt>=4.2.0
+python-multipart>=0.0.12
+
+# AI Agent & Gemini Free Tier
+google-genai>=0.8.0
+google-adk>=0.1.0
+
+# HTTP client (used for optional Google Maps API calls)
+httpx>=0.27.0
+
+# Testing
+pytest>=8.3.0
+pytest-asyncio>=0.24.0

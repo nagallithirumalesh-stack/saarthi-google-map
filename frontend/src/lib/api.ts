@@ -1,0 +1,241 @@
+import { clearAuth, getToken } from "@/lib/auth";
+import type {
+  AgentTripResponse,
+  CorridorSummary,
+  FavoritePlace,
+  ForgotPasswordResponse,
+  HealthResponse,
+  Itinerary,
+  RouteGeoJSON,
+  TokenResponse,
+  TravelPreference,
+  Trip,
+  User,
+} from "@/types";
+
+const API_BASE =
+  (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+function parseErrorDetail(data: unknown, fallback: string): string {
+  if (!data || typeof data !== "object") return fallback;
+  const record = data as Record<string, unknown>;
+  if (typeof record.detail === "string") return record.detail;
+  if (Array.isArray(record.detail) && record.detail.length > 0) {
+    const first = record.detail[0] as Record<string, unknown>;
+    const loc = Array.isArray(first.loc) ? first.loc.slice(1).join(".") : "";
+    const msg = typeof first.msg === "string" ? first.msg : fallback;
+    return loc ? `${loc}: ${msg}` : msg;
+  }
+  return fallback;
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  requiresAuth = true
+): Promise<T> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options.headers as Record<string, string> | undefined),
+  };
+
+  if (requiresAuth) {
+    const token = getToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+    cache: "no-store",
+  });
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = null;
+  }
+
+  if (!res.ok) {
+    if (res.status === 401 && requiresAuth && typeof window !== "undefined") {
+      clearAuth();
+      const path = window.location.pathname;
+      if (path !== "/login" && path !== "/register" && path !== "/forgot-password") {
+        window.location.assign("/login?expired=1");
+      }
+    }
+    throw new ApiError(
+      parseErrorDetail(body, `Request failed (${res.status})`),
+      res.status
+    );
+  }
+
+  return body as T;
+}
+
+export const api = {
+  health: () => request<HealthResponse>("/api/health", {}, false),
+
+  register: (payload: { email: string; full_name: string; password: string }) =>
+    request<TokenResponse>(
+      "/api/auth/register",
+      { method: "POST", body: JSON.stringify(payload) },
+      false
+    ),
+
+  login: (payload: { email: string; password: string }) =>
+    request<TokenResponse>(
+      "/api/auth/login",
+      { method: "POST", body: JSON.stringify(payload) },
+      false
+    ),
+
+  firebaseLogin: (idToken: string) =>
+    request<TokenResponse>(
+      "/api/auth/firebase",
+      { method: "POST", body: JSON.stringify({ id_token: idToken }) },
+      false
+    ),
+
+  forgotPassword: (email: string) =>
+    request<ForgotPasswordResponse>(
+      "/api/auth/forgot-password",
+      { method: "POST", body: JSON.stringify({ email }) },
+      false
+    ),
+
+  resetPassword: (payload: { token: string; new_password: string }) =>
+    request<{ message: string }>(
+      "/api/auth/reset-password",
+      { method: "POST", body: JSON.stringify(payload) },
+      false
+    ),
+
+  me: () => request<User>("/api/auth/me"),
+
+  getPreferences: () => request<TravelPreference>("/api/preferences"),
+  updatePreferences: (payload: {
+    budget_tier: string;
+    interests: string[];
+    travel_style: string;
+    preferred_currency: string;
+  }) =>
+    request<TravelPreference>("/api/preferences", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  listTrips: () => request<Trip[]>("/api/trips"),
+  getTrip: (id: number) => request<Trip>(`/api/trips/${id}`),
+  createTrip: (payload: {
+    title: string;
+    origin: string;
+    destination: string;
+    duration_days: number;
+    budget_estimate: number;
+    is_demo_mode: boolean;
+    itinerary_json: Itinerary;
+    route_geojson: RouteGeoJSON | null;
+  }) =>
+    request<Trip>("/api/trips", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateTrip: (
+    id: number,
+    payload: Partial<{
+      title: string;
+      duration_days: number;
+      budget_estimate: number;
+    }>
+  ) =>
+    request<Trip>(`/api/trips/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+  deleteTrip: (id: number) =>
+    request<void>(`/api/trips/${id}`, { method: "DELETE" }),
+
+  listFavorites: () => request<FavoritePlace[]>("/api/favorites"),
+  createFavorite: (payload: {
+    trip_id?: number | null;
+    place_name: string;
+    category: string;
+    lat: number;
+    lng: number;
+    notes?: string;
+  }) =>
+    request<FavoritePlace>("/api/favorites", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateFavorite: (id: number, payload: { notes?: string; category?: string }) =>
+    request<FavoritePlace>(`/api/favorites/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteFavorite: (id: number) =>
+    request<void>(`/api/favorites/${id}`, { method: "DELETE" }),
+
+  getCorridors: () =>
+    request<{ corridors: CorridorSummary[] }>("/api/agent/corridors", {}, false),
+  listCities: (params?: { region?: string; q?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.region && params.region !== "All") qs.set("region", params.region);
+    if (params?.q) qs.set("q", params.q);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<{ total: number; regions: string[]; cities: import("@/types").CityEntry[] }>(
+      `/api/agent/cities${suffix}`,
+      {},
+      false
+    );
+  },
+  suggestPlaces: (q: string) =>
+    request<{ query: string; places: import("@/types").CityEntry[] }>(
+      `/api/agent/places/suggest?q=${encodeURIComponent(q)}`,
+      {},
+      false
+    ),
+  planTrip: (payload: {
+    prompt: string;
+    origin?: string;
+    destination?: string;
+    duration_days?: number;
+    budget_inr?: number;
+    interests?: string[];
+    travelers?: number;
+    travel_mode?: "car" | "bike" | "train" | "bus" | "flight";
+    trip_type?: "one_way" | "round_trip";
+    mood?: string;
+  }) =>
+    request<AgentTripResponse>("/api/agent/plan", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  refineTrip: (payload: {
+    instruction: string;
+    current_itinerary: Itinerary;
+    route_geojson?: RouteGeoJSON | null;
+    conversation_history?: Array<{ role: string; content: string }>;
+  }) =>
+    request<AgentTripResponse>("/api/agent/refine", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};
