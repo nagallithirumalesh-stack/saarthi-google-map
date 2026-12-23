@@ -1,13 +1,11 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Check,
   Compass,
   Landmark,
   Loader2,
-  LogOut,
   Mountain,
   Save,
   Sparkles,
@@ -16,11 +14,9 @@ import {
   Zap,
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { clearAuth, getStoredUser } from "@/lib/auth";
-import { signOutFirebase } from "@/lib/firebase";
 import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
-import type { BudgetTier, TravelStyle, User } from "@/types";
+import type { BudgetTier, TravelStyle } from "@/types";
 
 const BUDGET_TIERS: { value: BudgetTier; label: string; range: string }[] = [
   { value: "budget", label: "Budget", range: "₹1k–2k / night" },
@@ -59,8 +55,6 @@ const CURRENCIES = [
 ];
 
 export default function PreferencesPage() {
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
   const [budgetTier, setBudgetTier] = useState<BudgetTier>("moderate");
   const [travelStyle, setTravelStyle] = useState<TravelStyle>("balanced");
   const [interests, setInterests] = useState<string[]>(["scenic", "food", "culture"]);
@@ -70,7 +64,6 @@ export default function PreferencesPage() {
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    setUser(getStoredUser());
     api
       .getPreferences()
       .then((pref) => {
@@ -92,12 +85,6 @@ export default function PreferencesPage() {
     setInterests((prev) =>
       prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]
     );
-  }
-
-  function handleLogout() {
-    clearAuth();
-    void signOutFirebase();
-    router.push("/login");
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -133,14 +120,14 @@ export default function PreferencesPage() {
           <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-soft sm:p-6 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex min-w-0 items-center gap-3.5">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-lg font-extrabold text-white shadow-glow">
-                {(user?.full_name || "S").charAt(0).toUpperCase()}
+                S
               </span>
               <div className="min-w-0">
                 <h1 className="truncate text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
-                  {user?.full_name || "Saarthi Traveler"}
+                  Saarthi Traveler
                 </h1>
                 <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                  {user?.email || "Signed in"}
+                  Instant planning preferences — no account required
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-bold">
                   <span className="rounded-full bg-brand-50 px-2 py-0.5 capitalize text-brand-700 dark:bg-brand-900/40 dark:text-sky-300">
@@ -155,15 +142,6 @@ export default function PreferencesPage() {
                 </div>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 sm:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Logout
-            </button>
           </section>
 
           {/* Main Preferences Card */}

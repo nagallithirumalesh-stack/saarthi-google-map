@@ -78,11 +78,42 @@ def verify_password_reset_token(token: str) -> tuple[int, str]:
         raise ValueError("Invalid or expired password reset token.") from exc
 
 
+def _get_or_create_guest_user(db: Session):
+    """Return the default public guest User so the app works immediately without login."""
+    import secrets
+    from sqlalchemy import select
+    from app.models.preference import TravelPreference
+    from app.models.user import User
+
+    guest_email = "traveler@saarthi.app"
+    user = db.scalar(select(User).where(User.email == guest_email))
+    if user is None:
+        user = User(
+            email=guest_email,
+            full_name="Saarthi Traveler",
+            password_hash=hash_password(secrets.token_urlsafe(24)),
+        )
+        db.add(user)
+        db.flush()
+        db.add(
+            TravelPreference(
+                user_id=user.id,
+                budget_tier="moderate",
+                interests=["scenic", "food", "culture"],
+                travel_style="balanced",
+                preferred_currency="INR",
+            )
+        )
+        db.commit()
+        db.refresh(user)
+    return user
+
+
 def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ):
-    """FastAPI dependency returning the authenticated User or raising 401."""
+    """FastAPI dependency returning the authenticated User, or guest User when REQUIRE_AUTH=False."""
     from app.models.user import User
 
     auth_exception = HTTPException(
@@ -92,6 +123,8 @@ def get_current_user(
     )
 
     if credentials is None or credentials.scheme.lower() != "bearer":
+        if not settings.REQUIRE_AUTH:
+            return _get_or_create_guest_user(db)
         raise auth_exception
 
     try:

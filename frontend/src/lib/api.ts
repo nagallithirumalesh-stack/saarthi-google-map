@@ -1,4 +1,4 @@
-import { clearAuth, getToken } from "@/lib/auth";
+import { getToken } from "@/lib/auth";
 import type {
   AgentTripResponse,
   CorridorsResponse,
@@ -74,13 +74,6 @@ async function request<T>(
   }
 
   if (!res.ok) {
-    if (res.status === 401 && requiresAuth && typeof window !== "undefined") {
-      clearAuth();
-      const path = window.location.pathname;
-      if (path !== "/login" && path !== "/register" && path !== "/forgot-password") {
-        window.location.assign("/login?expired=1");
-      }
-    }
     throw new ApiError(
       parseErrorDetail(body, `Request failed (${res.status})`),
       res.status

@@ -310,7 +310,10 @@ def test_round_trip_doubles_distance_and_transport_cost(client: TestClient, alic
     assert "Round Trip" in round_trip["itinerary"]["cost_breakdown"]["transport_label"]
 
 
-def test_agent_endpoints_require_auth(client: TestClient):
+def test_agent_endpoints_require_auth(client: TestClient, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "REQUIRE_AUTH", True)
     assert client.post("/api/agent/plan", json={"prompt": "Bengaluru to Coorg"}).status_code == 401
     assert (
         client.post(

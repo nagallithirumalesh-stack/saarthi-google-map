@@ -52,7 +52,10 @@ def test_login_invalid_password(client: TestClient, alice):
     assert resp.status_code == 401
 
 
-def test_protected_route_requires_valid_jwt(client: TestClient):
+def test_protected_route_requires_valid_jwt(client: TestClient, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "REQUIRE_AUTH", True)
     assert client.get("/api/auth/me").status_code == 401
     assert (
         client.get("/api/auth/me", headers={"Authorization": "Bearer not-a-valid-token"}).status_code
@@ -61,6 +64,18 @@ def test_protected_route_requires_valid_jwt(client: TestClient):
     assert client.get("/api/trips").status_code == 401
     assert client.get("/api/favorites").status_code == 401
     assert client.get("/api/preferences").status_code == 401
+
+
+def test_guest_mode_allows_instant_access_without_login(client: TestClient):
+    assert client.get("/api/auth/me").status_code == 200
+    assert client.get("/api/auth/me").json()["email"] == "traveler@saarthi.app"
+    assert client.get("/api/trips").status_code == 200
+    assert client.get("/api/preferences").status_code == 200
+    plan = client.post(
+        "/api/agent/plan",
+        json={"prompt": "2-day Tirupati to Bengaluru road trip"},
+    )
+    assert plan.status_code == 200, plan.text
 
 
 def test_firebase_google_login_exchange(client: TestClient, monkeypatch):

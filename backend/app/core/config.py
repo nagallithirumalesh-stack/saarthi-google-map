@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     # When no SMTP provider is configured, allow returning reset token for zero-cost testing
     ALLOW_DEMO_RESET_TOKEN: bool = True
 
+    # Open access mode: False => instant guest planner without requiring login
+    REQUIRE_AUTH: bool = False
+
     # Paths
     DEMO_DATA_PATH: Path = DATA_DIR / "demo_data.json"
 

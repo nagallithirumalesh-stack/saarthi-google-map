@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Bell,
   Compass,
   Home,
-  LogOut,
   Map,
   Menu,
   SlidersHorizontal,
@@ -15,12 +14,9 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { clearAuth, getStoredUser } from "@/lib/auth";
-import { signOutFirebase } from "@/lib/firebase";
 import { DemoModeBadge } from "@/components/DemoModeBadge";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import type { User } from "@/types";
 
 interface NavbarProps {
   isDemoMode?: boolean;
@@ -35,8 +31,6 @@ const navItems = [
 
 export function Navbar({ isDemoMode }: NavbarProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
   const [detectedDemo, setDetectedDemo] = useState<boolean>(false);
   const [routingMode, setRoutingMode] = useState<string>("osm-osrm-live");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -44,7 +38,6 @@ export function Navbar({ isDemoMode }: NavbarProps) {
   const [showNotice, setShowNotice] = useState(false);
 
   useEffect(() => {
-    setUser(getStoredUser());
     if (typeof isDemoMode === "boolean") {
       setDetectedDemo(isDemoMode);
       return;
@@ -88,12 +81,6 @@ export function Navbar({ isDemoMode }: NavbarProps) {
   }, []);
 
   const effectiveDemo = typeof isDemoMode === "boolean" ? isDemoMode : detectedDemo;
-
-  function handleLogout() {
-    clearAuth();
-    void signOutFirebase();
-    router.push("/login");
-  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/88 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/88">
@@ -185,37 +172,13 @@ export function Navbar({ isDemoMode }: NavbarProps) {
             <ThemeToggle />
           </div>
 
-          {user ? (
-            <>
-              <span className="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white">
-                  {user.full_name.charAt(0).toUpperCase()}
-                </span>
-                {user.full_name.split(" ")[0]}
-              </span>
-              <button
-                onClick={handleLogout}
-                className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Logout
-              </button>
-            </>
-          ) : (
-            <div className="hidden items-center gap-2 sm:flex">
-              <Link
-                href="/login"
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              >
-                Login
-              </Link>
-              <Link
-                href="/register"
-                className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700"
-              >
-                Register
-              </Link>
-            </div>
+          {pathname !== "/planner" && (
+            <Link
+              href="/planner"
+              className="hidden rounded-full bg-brand-600 px-4 py-2 text-xs font-bold text-white shadow-glow transition hover:bg-brand-700 sm:inline-flex"
+            >
+              Plan Trip
+            </Link>
           )}
 
           <button

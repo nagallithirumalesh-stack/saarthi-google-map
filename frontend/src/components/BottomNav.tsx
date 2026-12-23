@@ -14,10 +14,6 @@ const NAV_ITEMS = [
 export function BottomNav() {
   const pathname = usePathname();
 
-  if (pathname === "/login" || pathname === "/register") {
-    return null;
-  }
-
   return (
     <nav
       aria-label="Bottom Navigation"

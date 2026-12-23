@@ -1,24 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Compass,
   Home,
-  LogOut,
   Map,
   Menu,
   SlidersHorizontal,
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
-import { clearAuth, getStoredUser } from "@/lib/auth";
-import { signOutFirebase } from "@/lib/firebase";
 import { DemoModeBadge } from "@/components/DemoModeBadge";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
-import type { User } from "@/types";
 
 interface AppShellProps {
   title: string;
@@ -34,15 +30,12 @@ const sidebarItems = [
 
 export function AppShell({ title, isDemoMode, children }: AppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
   const [detectedDemo, setDetectedDemo] = useState(false);
   const [routingMode, setRoutingMode] = useState<string>("osm-osrm-live");
   const [showDemoInfo, setShowDemoInfo] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
-    setUser(getStoredUser());
     if (typeof isDemoMode === "boolean") {
       setDetectedDemo(isDemoMode);
       return;
@@ -57,12 +50,6 @@ export function AppShell({ title, isDemoMode, children }: AppShellProps) {
   }, [isDemoMode, pathname]);
 
   const effectiveDemo = typeof isDemoMode === "boolean" ? isDemoMode : detectedDemo;
-
-  function handleLogout() {
-    clearAuth();
-    void signOutFirebase();
-    router.push("/login");
-  }
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
@@ -192,24 +179,6 @@ export function AppShell({ title, isDemoMode, children }: AppShellProps) {
               />
             </div>
             <ThemeToggle />
-            {user && (
-              <div className="flex items-center gap-2">
-                <span className="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">
-                    {user.full_name.charAt(0).toUpperCase()}
-                  </span>
-                  {user.full_name.split(" ")[0]}
-                </span>
-                <button
-                  onClick={handleLogout}
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                  title="Logout"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">Logout</span>
-                </button>
-              </div>
-            )}
           </div>
         </header>
 
