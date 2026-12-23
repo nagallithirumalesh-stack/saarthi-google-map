@@ -12,37 +12,73 @@ interface CorridorCardsProps {
   onSelect?: (prompt: string, origin: string, destination: string, days: number) => void;
 }
 
+const FALLBACK_CORRIDORS: CorridorSummary[] = [
+  { id: "tirupati-bengaluru", title: "Tirupati to Bengaluru", origin: "Tirupati", destination: "Bengaluru", distance_km: 252, drive_duration_hours: 4.8, recommended_days: 2, highway: "NH 716 & NH 75", region: "South" },
+  { id: "bengaluru-coorg", title: "Bengaluru to Coorg", origin: "Bengaluru", destination: "Coorg", distance_km: 265, drive_duration_hours: 5.5, recommended_days: 3, highway: "NH 275", region: "South" },
+  { id: "chennai-pondicherry", title: "Chennai to Pondicherry", origin: "Chennai", destination: "Pondicherry", distance_km: 155, drive_duration_hours: 3.3, recommended_days: 2, highway: "East Coast Road (ECR)", region: "South" },
+  { id: "hyderabad-goa", title: "Hyderabad to Goa", origin: "Hyderabad", destination: "Goa", distance_km: 630, drive_duration_hours: 11.5, recommended_days: 3, highway: "NH 65 & NH 52", region: "West" },
+  { id: "kochi-munnar", title: "Kochi to Munnar", origin: "Kochi", destination: "Munnar", distance_km: 127, drive_duration_hours: 4.0, recommended_days: 3, highway: "NH 85", region: "South" },
+  { id: "bengaluru-mysuru", title: "Bengaluru to Mysuru", origin: "Bengaluru", destination: "Mysuru", distance_km: 145, drive_duration_hours: 2.8, recommended_days: 2, highway: "NH 275 Expressway", region: "South" },
+  { id: "vizag-araku", title: "Visakhapatnam to Araku Valley", origin: "Visakhapatnam", destination: "Araku Valley", distance_km: 114, drive_duration_hours: 3.5, recommended_days: 2, highway: "SH 39", region: "South" },
+  { id: "bengaluru-ooty", title: "Bengaluru to Ooty", origin: "Bengaluru", destination: "Ooty", distance_km: 272, drive_duration_hours: 6.5, recommended_days: 3, highway: "NH 275 & NH 766", region: "South" },
+  { id: "mumbai-lonavala", title: "Mumbai to Lonavala", origin: "Mumbai", destination: "Lonavala", distance_km: 83, drive_duration_hours: 2.2, recommended_days: 2, highway: "Mumbai–Pune Expressway", region: "West" },
+  { id: "delhi-jaipur", title: "New Delhi to Jaipur", origin: "New Delhi", destination: "Jaipur", distance_km: 280, drive_duration_hours: 5.0, recommended_days: 3, highway: "NE 4", region: "North" },
+  { id: "delhi-agra", title: "New Delhi to Agra", origin: "New Delhi", destination: "Agra", distance_km: 233, drive_duration_hours: 3.8, recommended_days: 2, highway: "Yamuna Expressway", region: "North" },
+  { id: "kolkata-darjeeling", title: "Kolkata to Darjeeling", origin: "Kolkata", destination: "Darjeeling", distance_km: 615, drive_duration_hours: 12.5, recommended_days: 4, highway: "NH 12 & NH 27", region: "East" },
+];
+
+function buildRegionCounts(list: CorridorSummary[]): { regions: string[]; counts: Record<string, number> } {
+  const counts: Record<string, number> = { All: list.length };
+  const regions: string[] = ["All"];
+  for (const c of list) {
+    const r = c.region || "South";
+    if (!(r in counts)) {
+      counts[r] = 0;
+      regions.push(r);
+    }
+    counts[r] += 1;
+  }
+  return { regions, counts };
+}
+
+const FALLBACK_META = buildRegionCounts(FALLBACK_CORRIDORS);
+
 export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
-  const [corridors, setCorridors] = useState<CorridorSummary[]>([]);
-  const [regions, setRegions] = useState<string[]>(["All"]);
-  const [regionCounts, setRegionCounts] = useState<Record<string, number>>({});
+  const [corridors, setCorridors] = useState<CorridorSummary[]>(FALLBACK_CORRIDORS);
+  const [regions, setRegions] = useState<string[]>(FALLBACK_META.regions);
+  const [regionCounts, setRegionCounts] = useState<Record<string, number>>(FALLBACK_META.counts);
   const [region, setRegion] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
-    api
-      .getCorridors()
+    Promise.race([
+      api.getCorridors(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("timeout")), 2500)
+      ),
+    ])
       .then((res) => {
-        if (!active) return;
+        if (!active || !res.corridors?.length) return;
         setCorridors(res.corridors);
+        setError(false);
         if (res.regions && res.regions.length > 0) {
           setRegions(res.regions);
         } else {
-          const derived = Array.from(new Set(res.corridors.map((c) => c.region || "South")));
-          setRegions(["All", ...derived]);
+          const derived = buildRegionCounts(res.corridors);
+          setRegions(derived.regions);
         }
         if (res.region_counts) {
           setRegionCounts(res.region_counts);
+        } else {
+          setRegionCounts(buildRegionCounts(res.corridors).counts);
         }
       })
       .catch(() => {
-        if (active) setError(true);
-      })
-      .finally(() => {
+        // Keep instant built-in corridor cards visible when backend is asleep/offline
         if (active) setLoading(false);
       });
     return () => {

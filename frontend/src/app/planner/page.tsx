@@ -759,12 +759,12 @@ function PlannerContent() {
             </div>
 
             <div>
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
                 <h2 className="text-sm font-extrabold text-slate-800 dark:text-white">
                   Quick Launch Routes
                 </h2>
-                <span className="text-xs font-medium text-slate-500">
-                  Loaded dynamically · Or search any place above
+                <span className="text-[11px] font-medium text-slate-500">
+                  Pick a route below or search any place above
                 </span>
               </div>
               <CorridorCards
