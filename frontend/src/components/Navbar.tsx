@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Bell,
+  CheckCircle2,
+  CloudSun,
   Compass,
   Home,
   Map,
@@ -17,6 +20,7 @@ import { api } from "@/lib/api";
 import { DemoModeBadge } from "@/components/DemoModeBadge";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { fetchOpenMeteoBatch, wmoCondition, type LiveAlert } from "@/lib/weather";
 
 interface NavbarProps {
   isDemoMode?: boolean;
@@ -35,6 +39,8 @@ export function Navbar({ isDemoMode }: NavbarProps) {
   const [routingMode, setRoutingMode] = useState<string>("osm-osrm-live");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [tempC, setTempC] = useState<number | null>(null);
+  const [alerts, setAlerts] = useState<LiveAlert[]>([]);
+  const [unreadAlerts, setUnreadAlerts] = useState(false);
   const [showNotice, setShowNotice] = useState(false);
 
   useEffect(() => {
@@ -51,26 +57,84 @@ export function Navbar({ isDemoMode }: NavbarProps) {
       .catch(() => setDetectedDemo(true));
   }, [isDemoMode, pathname]);
 
-  // Fetch live current temperature from Open-Meteo (defaulting to Hyderabad/India if geolocation unavailable)
+  // Fetch live local weather + highway corridor alerts directly from Open-Meteo
   useEffect(() => {
     let cancelled = false;
-    function loadTemp(lat: number, lng: number) {
-      fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m`
-      )
-        .then((r) => r.json())
-        .then((d) => {
-          const val = d?.current?.temperature_2m;
-          if (!cancelled && typeof val === "number") {
-            setTempC(Math.round(val));
+
+    async function loadWeatherAndAlerts(lat: number, lng: number, localLabel: string) {
+      try {
+        const [local, goa, munnar] = await fetchOpenMeteoBatch([
+          { lat, lng },
+          { lat: 15.2993, lng: 74.124 },
+          { lat: 10.0889, lng: 77.0595 },
+        ]);
+        if (cancelled) return;
+
+        const nextAlerts: LiveAlert[] = [];
+        if (local) {
+          setTempC(local.temperature_c);
+          if (local.rain_pct >= 40) {
+            nextAlerts.push({
+              id: "local-rain",
+              tone: "warning",
+              title: `${localLabel}: ${local.rain_pct}% rain chance`,
+              detail: `${wmoCondition(local.weather_code)} · Pack rain gear & allow extra highway braking time.`,
+            });
+          } else if (local.wind_kmh >= 25) {
+            nextAlerts.push({
+              id: "local-wind",
+              tone: "warning",
+              title: `${localLabel}: Breezy (${local.wind_kmh} km/h)`,
+              detail: "Strong crosswinds possible on open expressways and ghat roads.",
+            });
+          } else {
+            nextAlerts.push({
+              id: "local-ok",
+              tone: "ok",
+              title: `${localLabel}: ${local.temperature_c}°C · ${wmoCondition(local.weather_code)}`,
+              detail: `${local.rain_pct}% rain chance · Good road conditions for departure.`,
+            });
           }
-        })
-        .catch(() => {});
+        }
+
+        if (goa && goa.rain_pct >= 40) {
+          nextAlerts.push({
+            id: "goa-rain",
+            tone: "warning",
+            title: `Goa Coast: ${goa.rain_pct}% rain today`,
+            detail: `${goa.temperature_c}°C · ${wmoCondition(goa.weather_code)} along coastal highways.`,
+          });
+        } else if (goa) {
+          nextAlerts.push({
+            id: "goa-live",
+            tone: "info",
+            title: `Goa: ${goa.temperature_c}°C · ${wmoCondition(goa.weather_code)}`,
+            detail: `Live coastal reading (${goa.wind_kmh} km/h wind).`,
+          });
+        }
+
+        if (munnar && (munnar.rain_pct >= 40 || munnar.temperature_c <= 18)) {
+          nextAlerts.push({
+            id: "munnar-advisory",
+            tone: munnar.rain_pct >= 40 ? "warning" : "info",
+            title: `Munnar Hills: ${munnar.temperature_c}°C · ${munnar.rain_pct}% rain`,
+            detail: `${wmoCondition(munnar.weather_code)} — cool hill-station driving ahead.`,
+          });
+        }
+
+        if (nextAlerts.length > 0) {
+          setAlerts(nextAlerts);
+          setUnreadAlerts(true);
+        }
+      } catch {
+        // Keep clean empty fallback without console noise
+      }
     }
-    loadTemp(17.385, 78.4867);
+
+    void loadWeatherAndAlerts(17.385, 78.4867, "Hyderabad");
     if (typeof navigator !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => loadTemp(pos.coords.latitude, pos.coords.longitude),
+        (pos) => void loadWeatherAndAlerts(pos.coords.latitude, pos.coords.longitude, "Near you"),
         () => {},
         { timeout: 3500 }
       );
@@ -139,31 +203,84 @@ export function Navbar({ isDemoMode }: NavbarProps) {
             </span>
           )}
 
-          {/* Bell notification icon with popover */}
+          {/* Bell notification icon with live Open-Meteo weather & road alerts */}
           <div className="relative">
             <button
               type="button"
-              onClick={() => setShowNotice((v) => !v)}
-              aria-label="Notifications"
+              onClick={() => {
+                setShowNotice((v) => !v);
+                setUnreadAlerts(false);
+              }}
+              aria-label="Live travel alerts"
               className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <Bell className="h-4 w-4" />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-800" />
+              {unreadAlerts && (
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-800" />
+              )}
             </button>
             {showNotice && (
-              <div className="absolute right-0 top-11 z-50 w-64 rounded-2xl border border-slate-200 bg-white p-3.5 text-xs shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                <p className="font-extrabold text-slate-900 dark:text-white">Live Status</p>
-                <p className="mt-1 leading-relaxed text-slate-600 dark:text-slate-300">
-                  Real-time OpenStreetMap routing, live Open-Meteo weather, and 24 Indian road-trip
-                  corridors are ready.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowNotice(false)}
-                  className="mt-2.5 text-[11px] font-bold text-brand-600 hover:underline"
-                >
-                  Dismiss
-                </button>
+              <div className="absolute right-0 top-11 z-50 w-72 rounded-2xl border border-slate-200 bg-white p-3.5 text-xs shadow-2xl sm:w-80 dark:border-slate-700 dark:bg-slate-900">
+                <div className="flex items-center justify-between">
+                  <p className="font-extrabold text-slate-900 dark:text-white">
+                    Live Weather &amp; Route Alerts
+                  </p>
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    Open-Meteo
+                  </span>
+                </div>
+
+                {alerts.length === 0 ? (
+                  <p className="mt-2.5 leading-relaxed text-slate-500 dark:text-slate-400">
+                    Checking live highway weather across popular routes...
+                  </p>
+                ) : (
+                  <div className="mt-2.5 space-y-2">
+                    {alerts.map((alert) => (
+                      <div
+                        key={alert.id}
+                        className={`flex items-start gap-2 rounded-xl border p-2.5 ${
+                          alert.tone === "warning"
+                            ? "border-amber-200 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30"
+                            : alert.tone === "ok"
+                            ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30"
+                            : "border-brand-100 bg-brand-50/60 dark:border-brand-900 dark:bg-brand-950/30"
+                        }`}
+                      >
+                        {alert.tone === "warning" ? (
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                        ) : alert.tone === "ok" ? (
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        ) : (
+                          <CloudSun className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-bold text-slate-900 dark:text-white">{alert.title}</p>
+                          <p className="mt-0.5 text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                            {alert.detail}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-slate-800">
+                  <Link
+                    href="/planner"
+                    onClick={() => setShowNotice(false)}
+                    className="text-[11px] font-bold text-brand-600 hover:underline dark:text-sky-400"
+                  >
+                    Open Planner →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setShowNotice(false)}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400"
+                  >
+                    Dismiss
+                  </button>
+                </div>
               </div>
             )}
           </div>

@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { ArrowRight, CloudSun, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { MEDIA } from "@/lib/media";
+import { fetchOpenMeteoBatch, wmoCondition } from "@/lib/weather";
 import type { SpotlightDestination } from "@/types";
 
 const FALLBACK_SPOTS: SpotlightDestination[] = [
@@ -80,14 +81,46 @@ export function SpotlightDestinations() {
 
   useEffect(() => {
     let active = true;
-    api
-      .getSpotlight()
-      .then((res) => {
-        if (active && res.destinations?.length) {
+
+    async function loadLiveSpotlight() {
+      try {
+        const res = await Promise.race([
+          api.getSpotlight(),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("timeout")), 2200)
+          ),
+        ]);
+        if (active && res.destinations?.some((d) => d.temperature_c !== null)) {
           setSpots(res.destinations);
+          return;
         }
-      })
-      .catch(() => {});
+      } catch {
+        // Fall through to direct browser Open-Meteo call
+      }
+
+      try {
+        const batch = await fetchOpenMeteoBatch(
+          FALLBACK_SPOTS.map((s) => ({ lat: s.lat, lng: s.lng }))
+        );
+        if (!active) return;
+        setSpots(
+          FALLBACK_SPOTS.map((spot, idx) => {
+            const w = batch[idx];
+            if (!w) return spot;
+            return {
+              ...spot,
+              temperature_c: w.temperature_c,
+              condition: wmoCondition(w.weather_code),
+              is_live: true,
+            };
+          })
+        );
+      } catch {
+        // Keep clean fallback cards without crashing
+      }
+    }
+
+    void loadLiveSpotlight();
     return () => {
       active = false;
     };
