@@ -6,7 +6,6 @@ import { FormEvent, useState } from "react";
 import { Loader2, Lock, Mail, User, UserPlus } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { setAuth } from "@/lib/auth";
-import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 import { MEDIA } from "@/lib/media";
 
@@ -169,14 +168,6 @@ export default function RegisterPage() {
             {loading ? "Creating account..." : "Create Account"}
           </button>
         </form>
-
-        <div className="my-4 flex items-center gap-3 text-xs font-medium text-slate-400">
-          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-          <span>or</span>
-          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-        </div>
-
-        <GoogleSignInButton onError={(msg) => setApiError(msg)} label="Sign up with Google" />
 
         <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
           Already have an account?{" "}

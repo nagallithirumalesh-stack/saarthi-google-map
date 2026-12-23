@@ -6,7 +6,6 @@ import { FormEvent, Suspense, useState } from "react";
 import { Eye, EyeOff, Loader2, Lock, LogIn, Mail } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { setAuth } from "@/lib/auth";
-import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 import { MEDIA } from "@/lib/media";
 
@@ -149,15 +148,12 @@ function LoginForm() {
           <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
         </div>
 
-        <div className="space-y-2.5">
-          <GoogleSignInButton onError={(msg) => setApiError(msg)} />
-          <Link
-            href="/register"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            Create New Account
-          </Link>
-        </div>
+        <Link
+          href="/register"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+        >
+          Create New Account
+        </Link>
       </div>
     </div>
   );
