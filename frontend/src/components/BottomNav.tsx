@@ -17,7 +17,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Bottom Navigation"
-      className="safe-bottom fixed left-1/2 z-40 w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-full border border-slate-200/90 bg-white/96 p-1 shadow-[0_12px_36px_rgba(15,23,42,0.14)] backdrop-blur-xl sm:p-1.5 lg:hidden dark:border-slate-700/80 dark:bg-slate-900/95"
+      className="safe-bottom fixed left-1/2 z-40 w-[calc(100%-1rem)] max-w-md -translate-x-1/2 rounded-full border border-slate-200/90 bg-white/95 p-1 shadow-[0_12px_36px_rgba(15,23,42,0.16)] backdrop-blur-xl sm:p-1.5 lg:hidden dark:border-slate-700/80 dark:bg-slate-900/95"
     >
       <ul className="grid grid-cols-4 items-center gap-0.5 sm:gap-1">
         {NAV_ITEMS.map((item) => {

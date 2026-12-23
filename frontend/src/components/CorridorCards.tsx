@@ -248,7 +248,7 @@ export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/45 to-transparent" />
                 {c.region && (
-                  <span className="absolute left-2.5 top-2.5 rounded-full bg-white/92 px-2 py-0.5 text-[10px] font-bold text-slate-800 shadow-sm backdrop-blur">
+                  <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-800 shadow-sm backdrop-blur">
                     {c.region}
                   </span>
                 )}

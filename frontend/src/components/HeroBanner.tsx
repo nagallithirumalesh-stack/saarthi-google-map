@@ -37,11 +37,12 @@ export function HeroBanner() {
       <img
         src={MEDIA.hero}
         alt="Coastal mountain highway under bright blue sky with passenger jet"
-        className="absolute inset-0 h-full w-full object-cover object-right"
+        className="absolute inset-0 h-full w-full object-cover object-[78%_30%] sm:object-right"
       />
-      {/* Directional readability scrim: rich contrast on left, crystal-clear ocean & jet on right */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/82 via-slate-950/50 to-slate-950/10" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-slate-950/10" />
+      {/* Valid Tailwind v3 directional scrim: crisp white text contrast on both mobile & desktop */}
+      <div className="pointer-events-none absolute inset-0 bg-slate-950/45 sm:bg-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/50 to-slate-950/15" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/15" />
 
       <div className="relative z-10 flex min-h-[340px] flex-col justify-between px-5 py-7 sm:min-h-[390px] sm:px-10 sm:py-10 lg:min-h-[420px] lg:px-12">
         {/* Top single clean live badge */}
@@ -71,7 +72,7 @@ export function HeroBanner() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Where to? e.g. Hyderabad to Goa, Leh, Manali..."
+                placeholder="Search city or route (e.g. Goa, Leh)..."
                 aria-label="Search any route or destination"
                 className="h-11 w-full rounded-xl bg-transparent pl-10 pr-3 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none dark:text-white"
               />
@@ -91,7 +92,7 @@ export function HeroBanner() {
               <Link
                 key={chip.label}
                 href={`/planner?prompt=${encodeURIComponent(chip.prompt)}`}
-                className="rounded-full border border-white/25 bg-white/12 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-white/25"
+                className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-white/25"
               >
                 {chip.label}
               </Link>
