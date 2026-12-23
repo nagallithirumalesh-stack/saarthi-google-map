@@ -515,7 +515,7 @@ function PlannerContent() {
         <div className="mt-3.5 grid gap-3 lg:grid-cols-12 lg:items-center">
           <div className="relative rounded-2xl border border-slate-200 bg-slate-50/70 transition focus-within:border-brand-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-500/15 lg:col-span-8 dark:border-slate-700 dark:bg-slate-800/60">
             <div className="flex flex-col sm:flex-row sm:items-center">
-              <div className="relative flex-1">
+              <div className="relative z-20 flex-1 focus-within:z-50">
                 <PlaceAutocomplete
                   value={originInput}
                   onChange={setOriginInput}
@@ -525,7 +525,7 @@ function PlannerContent() {
                 />
               </div>
 
-              <div className="relative h-px bg-slate-200 sm:h-7 sm:w-px dark:bg-slate-700">
+              <div className="relative z-10 h-px bg-slate-200 sm:h-7 sm:w-px dark:bg-slate-700">
                 <button
                   type="button"
                   onClick={() => {
@@ -541,7 +541,7 @@ function PlannerContent() {
                 </button>
               </div>
 
-              <div className="relative flex-1 sm:pl-4">
+              <div className="relative z-20 flex-1 focus-within:z-50 sm:pl-4">
                 <PlaceAutocomplete
                   value={destInput}
                   onChange={setDestInput}
