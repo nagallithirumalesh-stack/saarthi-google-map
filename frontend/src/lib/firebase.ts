@@ -19,10 +19,16 @@ const firebaseConfig = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
+function isRealEnvValue(val: string | undefined): boolean {
+  if (!val) return false;
+  const trimmed = val.trim();
+  return Boolean(trimmed) && !trimmed.startsWith("<") && !trimmed.endsWith(">");
+}
+
 export const isFirebaseConfigured = Boolean(
-  firebaseConfig.apiKey &&
-    firebaseConfig.projectId &&
-    firebaseConfig.appId
+  isRealEnvValue(firebaseConfig.apiKey) &&
+    isRealEnvValue(firebaseConfig.projectId) &&
+    isRealEnvValue(firebaseConfig.appId)
 );
 
 let cachedApp: FirebaseApp | null = null;
@@ -57,7 +63,7 @@ export async function initFirebaseAnalytics(): Promise<Analytics | null> {
   if (cachedAnalytics) return cachedAnalytics;
 
   const app = getFirebaseApp();
-  if (!app || !firebaseConfig.measurementId) return null;
+  if (!app || !isRealEnvValue(firebaseConfig.measurementId)) return null;
 
   try {
     const supported = await isSupported();
