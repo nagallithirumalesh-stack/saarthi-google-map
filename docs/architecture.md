@@ -21,6 +21,7 @@ flowchart LR
 1. **Authentication & Ownership Isolation:**
    - Users register/login via `/api/auth/*` using `bcrypt` password hashing and receive signed HS256 JWT tokens (`python-jose`).
    - Protected routes extract the user via `get_current_user` and verify `record.user_id == current_user.id` server-side (`403 Forbidden` on cross-user access, `404 Not Found` on missing records).
+   - For zero-friction live exploration, `REQUIRE_AUTH` defaults to `False` (auto-resolving the guest traveler `traveler@saarthi.app`); setting `REQUIRE_AUTH=True` enforces strict JWT login across all protected endpoints.
 2. **Intent Extraction & Grounded Planning (`/api/agent/plan`):**
    - Pulls the user's saved `TravelPreference` (budget tier, interests, travel style).
    - Uses `google-genai` (Gemini Free Tier) when `GEMINI_API_KEY` is present, or a deterministic NLP intent parser when offline.
@@ -29,10 +30,10 @@ flowchart LR
 3. **Conversational Refinement (`/api/agent/refine`):**
    - Applies targeted edits (swapping meals, adding/replacing stops on a specific day, relaxing pace, tightening budget).
    - Unchanged stops are strictly preserved, order numbers are re-indexed, budgets recalculated, and `route_geojson` regenerated.
-4. **Automatic Demo Mode:**
+4. **Automatic Demo Mode & Zero-Delay Browser Fallbacks:**
    - `Settings.is_demo_mode` checks whether `GOOGLE_MAPS_API_KEY` is empty or missing.
-   - When active, all MCP calls read verified simulated Indian road-trip corridors from `backend/app/data/demo_data.json`, every response returns `is_demo_mode: true`, and the UI persistently displays the **"Demo Mode — Simulated Map Data"** badge.
-   - Even if a live key fails (quota/network), the tool layer gracefully degrades to Demo Mode so demos remain reliable.
+   - When active, all MCP calls read verified simulated Indian road-trip corridors from `backend/app/data/demo_data.json` (and live OSM/OSRM/Open-Meteo when `USE_LIVE_ROUTING=true`), and the UI transparently displays the active routing mode badge.
+   - On the frontend, `instantPlanner.ts`, `weather.ts`, and `localStore.ts` provide instant browser-direct Nominatim geocoding, OSRM road geometry, Open-Meteo weather, and `localStorage` persistence whenever the backend is unreachable.
 
 ## Security Controls
 

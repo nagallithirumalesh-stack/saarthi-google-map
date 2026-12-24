@@ -24,9 +24,9 @@ A **zero-cost (₹0 / $0)**, full-stack AI travel planning and road-trip recomme
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── app/          # Next.js App Router pages (/, /login, /register, /forgot-password, /planner, /trips, /favorites, /preferences)
-│   │   ├── components/   # Navbar, BottomNav, AppShell, AuthGuard, RouteMap, TripInsights, CorridorCards, PlanningLoader
-│   │   ├── lib/          # Typed API client, auth storage, live pricing & Firebase helpers
+│   │   ├── app/          # Next.js App Router pages (/, /planner, /trips, /preferences)
+│   │   ├── components/   # Navbar, BottomNav, AppShell, RouteMap, TripInsights, CorridorCards, SpotlightDestinations, TravelIllustrations, Skeletons, PlanningLoader
+│   │   ├── lib/          # Typed API client, instantPlanner, localStore, weather, live pricing & Firebase helpers
 │   │   └── types/        # Shared TypeScript interfaces
 │   ├── .env.example
 │   └── package.json
@@ -66,11 +66,11 @@ npm run dev
 
 ### 3. Run Automated Tests & Production Build
 ```powershell
-# Backend pytest suite (24 tests: auth, password reset, ownership, validation, follow-up questions, agent refinement)
+# Backend pytest suite (26 tests: auth, password reset, ownership, validation, follow-up questions, agent refinement)
 cd backend
 pytest -v
 
-# Frontend production build + TypeScript check (11 static routes)
+# Frontend production build + TypeScript check (9 static routes)
 cd frontend
 npm run typecheck
 npm run build
@@ -117,4 +117,3 @@ npm run build
 - [System Architecture](docs/architecture.md)
 - [REST API Reference](docs/api_reference.md)
 - [Project Report & Objectives Mapping](docs/project_report.md)
-"# saarthi-google-map" 
