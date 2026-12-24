@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { ArrowRight, Calendar, Play } from "lucide-react";
 import { HomeLiveBadge } from "@/components/HomeLiveBadge";
+import { isAuthenticatedClient } from "@/lib/auth";
 import { MEDIA } from "@/lib/media";
 
 const QUICK_CHIPS = [
@@ -23,15 +24,18 @@ export function HeroBanner() {
     e.preventDefault();
     const o = origin.trim();
     const d = destination.trim();
-    if (!o && !d) {
-      router.push("/planner");
+    const target = !o && !d
+      ? "/planner"
+      : `/planner?prompt=${encodeURIComponent(
+          o && d
+            ? `Plan a ${days}-day road trip from ${o} to ${d}`
+            : `Plan a ${days}-day road trip to ${d || o}`
+        )}`;
+    if (!isAuthenticatedClient()) {
+      router.push(`/login?next=${encodeURIComponent(target)}`);
       return;
     }
-    const prompt =
-      o && d
-        ? `Plan a ${days}-day road trip from ${o} to ${d}`
-        : `Plan a ${days}-day road trip to ${d || o}`;
-    router.push(`/planner?prompt=${encodeURIComponent(prompt)}`);
+    router.push(target);
   }
 
   return (

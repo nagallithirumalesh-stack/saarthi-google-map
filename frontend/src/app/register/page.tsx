@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, User as UserIcon } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, User as UserIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { setAuth } from "@/lib/auth";
+import { sanitizeNextPath, setAuth } from "@/lib/auth";
 import {
   formatFirebaseAuthError,
   isFirebaseConfigured,
   registerWithEmail,
   signInWithGoogle,
 } from "@/lib/firebase";
+import { AppSplashScreen } from "@/components/AppSplashScreen";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 import { CompassBadgeIllustration } from "@/components/TravelIllustrations";
 
@@ -38,15 +39,25 @@ function GoogleIcon() {
   );
 }
 
-export default function RegisterPage() {
+function RegisterContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextRaw = searchParams.get("next");
+  const nextPath = nextRaw ? sanitizeNextPath(nextRaw, "/preferences?onboarding=1") : "/preferences?onboarding=1";
+
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const finishSignup = () => {
+    setRedirecting(true);
+    setTimeout(() => router.replace(nextPath), 700);
+  };
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -69,7 +80,7 @@ export default function RegisterPage() {
             created_at: new Date().toISOString(),
           });
         }
-        router.push("/preferences?onboarding=1");
+        finishSignup();
         return;
       }
 
@@ -79,7 +90,7 @@ export default function RegisterPage() {
         password,
       });
       setAuth(res.access_token, res.user);
-      router.push("/preferences?onboarding=1");
+      finishSignup();
     } catch (err) {
       if (isFirebaseConfigured) {
         setError(formatFirebaseAuthError(err));
@@ -87,7 +98,7 @@ export default function RegisterPage() {
         setError(
           err instanceof ApiError
             ? err.message
-            : "Could not reach the Saarthi server. You can continue as a guest anytime."
+            : "Could not reach the Saarthi server. Please try again."
         );
       }
     } finally {
@@ -111,12 +122,22 @@ export default function RegisterPage() {
           created_at: new Date().toISOString(),
         });
       }
-      router.push("/preferences?onboarding=1");
+      finishSignup();
     } catch (err) {
       setError(formatFirebaseAuthError(err));
     } finally {
       setGoogleLoading(false);
     }
+  }
+
+  if (redirecting) {
+    return (
+      <AppSplashScreen
+        title="Creating your travel pass..."
+        subtitle="Setting up your personalized Saarthi workspace..."
+        badge="Account Ready"
+      />
+    );
   }
 
   return (
@@ -238,18 +259,38 @@ export default function RegisterPage() {
         <div className="mt-6 flex flex-col items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <p>
             Already have an account?{" "}
-            <Link href="/login" className="font-bold text-brand-600 hover:underline dark:text-sky-400">
+            <Link
+              href={nextRaw ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"}
+              className="font-bold text-brand-600 hover:underline dark:text-sky-400"
+            >
               Sign in
             </Link>
           </p>
           <Link
             href="/"
-            className="font-semibold text-slate-500 transition hover:text-slate-900 dark:hover:text-white"
+            className="inline-flex items-center gap-1 font-semibold text-slate-500 transition hover:text-slate-900 dark:hover:text-white"
           >
-            Continue as Guest →
+            <ArrowLeft className="h-3 w-3" />
+            Back to Home
           </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppSplashScreen
+          title="Opening Registration..."
+          subtitle="Preparing your new Saarthi travel pass"
+          badge="Saarthi Auth"
+        />
+      }
+    >
+      <RegisterContent />
+    </Suspense>
   );
 }

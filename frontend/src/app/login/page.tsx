@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { setAuth } from "@/lib/auth";
+import { sanitizeNextPath, setAuth } from "@/lib/auth";
 import {
   formatFirebaseAuthError,
   isFirebaseConfigured,
   signInWithEmail,
   signInWithGoogle,
 } from "@/lib/firebase";
+import { AppSplashScreen } from "@/components/AppSplashScreen";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 import { CompassBadgeIllustration } from "@/components/TravelIllustrations";
 
@@ -38,14 +39,24 @@ function GoogleIcon() {
   );
 }
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = sanitizeNextPath(searchParams.get("next"), "/planner");
+  const isTripGated = Boolean(searchParams.get("next"));
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const finishLogin = () => {
+    setRedirecting(true);
+    setTimeout(() => router.replace(nextPath), 650);
+  };
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -67,13 +78,13 @@ export default function LoginPage() {
             created_at: new Date().toISOString(),
           });
         }
-        router.push("/planner");
+        finishLogin();
         return;
       }
 
       const res = await api.login({ email: cleanEmail, password });
       setAuth(res.access_token, res.user);
-      router.push("/planner");
+      finishLogin();
     } catch (err) {
       if (isFirebaseConfigured) {
         setError(formatFirebaseAuthError(err));
@@ -81,7 +92,7 @@ export default function LoginPage() {
         setError(
           err instanceof ApiError
             ? err.message
-            : "Could not reach the Saarthi server. You can continue as a guest anytime."
+            : "Could not reach the Saarthi server. Please try again."
         );
       }
     } finally {
@@ -105,12 +116,22 @@ export default function LoginPage() {
           created_at: new Date().toISOString(),
         });
       }
-      router.push("/planner");
+      finishLogin();
     } catch (err) {
       setError(formatFirebaseAuthError(err));
     } finally {
       setGoogleLoading(false);
     }
+  }
+
+  if (redirecting) {
+    return (
+      <AppSplashScreen
+        title="Welcome aboard!"
+        subtitle="Opening your personalized Saarthi trip workspace..."
+        badge="Signed In"
+      />
+    );
   }
 
   return (
@@ -122,11 +143,20 @@ export default function LoginPage() {
         </div>
 
         <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          Welcome Back
+          {isTripGated ? "Sign in to start your trip" : "Welcome Back"}
         </h1>
         <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-          Optional sign-in to sync saved trips and preferences across sessions.
+          {isTripGated
+            ? "Your route is ready — sign in once to unlock live maps, AI itineraries, and cloud sync."
+            : "Sign in to plan road trips, view live routes, and sync itineraries with Firebase."}
         </p>
+
+        {isTripGated && (
+          <div className="animate-pop-in mt-3 inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-[11px] font-bold text-brand-700 dark:border-brand-800 dark:bg-brand-950/40 dark:text-sky-300">
+            <Lock className="h-3 w-3" />
+            Login required to start trip planning
+          </div>
+        )}
 
         {error && (
           <div className="animate-pop-in mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
@@ -221,18 +251,38 @@ export default function LoginPage() {
         <div className="mt-6 flex flex-col items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <p>
             New to Saarthi?{" "}
-            <Link href="/register" className="font-bold text-brand-600 hover:underline dark:text-sky-400">
+            <Link
+              href={isTripGated ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"}
+              className="font-bold text-brand-600 hover:underline dark:text-sky-400"
+            >
               Create an account
             </Link>
           </p>
           <Link
             href="/"
-            className="font-semibold text-slate-500 transition hover:text-slate-900 dark:hover:text-white"
+            className="inline-flex items-center gap-1 font-semibold text-slate-500 transition hover:text-slate-900 dark:hover:text-white"
           >
-            Continue as Guest →
+            <ArrowLeft className="h-3 w-3" />
+            Back to Home
           </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppSplashScreen
+          title="Opening Sign In..."
+          subtitle="Preparing your Saarthi traveler portal"
+          badge="Saarthi Auth"
+        />
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

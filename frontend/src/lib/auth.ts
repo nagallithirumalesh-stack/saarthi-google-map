@@ -19,6 +19,10 @@ export function getStoredUser(): User | null {
   }
 }
 
+export function isAuthenticatedClient(): boolean {
+  return Boolean(getStoredUser());
+}
+
 export function setAuth(token: string, user: User): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(TOKEN_KEY, token);
@@ -29,4 +33,11 @@ export function clearAuth(): void {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(USER_KEY);
+}
+
+/** Allow only safe same-origin internal redirect targets starting with '/'. */
+export function sanitizeNextPath(raw: string | null | undefined, fallback = "/planner"): string {
+  if (!raw) return fallback;
+  if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
+  return raw;
 }

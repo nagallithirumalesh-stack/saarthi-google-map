@@ -360,10 +360,10 @@ export function Navbar({ isDemoMode }: NavbarProps) {
           ) : (
             <Link
               href="/login"
-              className="hidden h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 text-xs font-bold text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-600 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3 text-xs font-bold text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-600 sm:px-3.5 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               <LogIn className="h-3.5 w-3.5" />
-              Sign In
+              <span>Sign In</span>
             </Link>
           )}
 
