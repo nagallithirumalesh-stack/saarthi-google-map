@@ -12,7 +12,9 @@ import {
   BookmarkCheck,
   Bus,
   Car,
+  Check,
   Coffee,
+  Copy,
   CloudSun,
   Droplets,
   Heart,
@@ -30,6 +32,7 @@ import {
   Repeat,
   Save,
   Send,
+  SlidersHorizontal,
   Sparkles,
   Star,
   TrainFront,
@@ -149,6 +152,9 @@ function PlannerContent() {
   const [loadingRefine, setLoadingRefine] = useState(false);
   const [savingTrip, setSavingTrip] = useState(false);
   const [showFollowUps, setShowFollowUps] = useState(true);
+  const [controlsExpanded, setControlsExpanded] = useState(true);
+  const [dayFilter, setDayFilter] = useState<"all" | number>("all");
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
@@ -186,6 +192,8 @@ function PlannerContent() {
           budget_inr: budgetInr > 0 ? budgetInr : undefined,
         });
         setPlan(result);
+        setControlsExpanded(false);
+        setDayFilter("all");
         setShowFollowUps(true);
         setOriginInput(result.origin);
         setDestInput(result.destination);
@@ -205,6 +213,8 @@ function PlannerContent() {
           budget_inr: budgetInr > 0 ? budgetInr : undefined,
         });
         setPlan(fallback);
+        setControlsExpanded(false);
+        setDayFilter("all");
         setShowFollowUps(true);
         setOriginInput(fallback.origin);
         setDestInput(fallback.destination);
@@ -359,6 +369,8 @@ function PlannerContent() {
         budget_inr: budgetInr > 0 ? budgetInr : undefined,
       });
       setPlan(result);
+      setControlsExpanded(false);
+      setDayFilter("all");
       setShowFollowUps(true);
       setMessages([
         { role: "user", content: builtPrompt },
@@ -377,6 +389,8 @@ function PlannerContent() {
         budget_inr: budgetInr > 0 ? budgetInr : undefined,
       });
       setPlan(fallback);
+      setControlsExpanded(false);
+      setDayFilter("all");
       setShowFollowUps(true);
       setMessages([
         { role: "user", content: builtPrompt },
@@ -513,6 +527,24 @@ function PlannerContent() {
     }
   }
 
+  function handleCopySummary() {
+    if (!plan) return;
+    const lines = [
+      `${plan.origin} → ${plan.destination} (${plan.duration_days} Days · ${plan.distance_km} km)`,
+      `Estimated Cost: ₹${Math.round(plan.budget_estimate).toLocaleString("en-IN")}`,
+      "",
+      ...plan.itinerary.days.flatMap((d) => [
+        `Day ${d.day}: ${d.theme}`,
+        ...d.stops.map((s) => `  ${s.order}. ${s.name} (${s.best_time})`),
+      ]),
+    ];
+    navigator.clipboard?.writeText(lines.join("\n")).then(() => {
+      setCopiedSummary(true);
+      setFeedback({ type: "success", text: "Copied trip itinerary to clipboard." });
+      setTimeout(() => setCopiedSummary(false), 1800);
+    }).catch(() => {});
+  }
+
   return (
     <AppShell title="Travel Planner" isDemoMode={plan?.is_demo_mode}>
       <PlanningLoader
@@ -528,55 +560,119 @@ function PlannerContent() {
         stage={planStage}
       />
 
-      {/* Sleek compact Planner Card — tight visual hierarchy, zero wasted space */}
-      <div className="rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-soft sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-        {/* Header Row: Title + Inline Save Trip */}
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-            Where do you want to go?
-          </h1>
-          {plan && (
+      {/* Sleek collapsed control ribbon once a plan is generated — puts map & itinerary front-and-center */}
+      {plan && !controlsExpanded ? (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-soft dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="truncate text-sm font-extrabold text-slate-900 sm:text-base dark:text-white">
+              {plan.origin} → {plan.destination}
+            </h1>
+            <span className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                {plan.duration_days}d
+              </span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                {plan.itinerary.cost_breakdown.travelers ?? travelers} ppl
+              </span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 capitalize text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                {plan.itinerary.cost_breakdown.travel_mode ?? travelMode}
+              </span>
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                ₹{Math.round(plan.budget_estimate).toLocaleString("en-IN")}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setControlsExpanded(true)}
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={handleCopySummary}
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              title="Copy itinerary summary"
+            >
+              {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{copiedSummary ? "Copied" : "Copy"}</span>
+            </button>
             <button
               onClick={handleSaveTrip}
               disabled={savingTrip}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-brand-600 dark:hover:bg-brand-700"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-600 px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60"
             >
-              {savingTrip ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Save className="h-3.5 w-3.5" />
-              )}
+              {savingTrip ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               <span>{savedTripId ? "Save Copy" : "Save Trip"}</span>
             </button>
-          )}
+          </div>
         </div>
+      ) : (
+      /* Sleek compact Planner Card — tight visual hierarchy, zero wasted space */
+      <div className="rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-soft sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+        {/* Band 1: Title + Inline Single/Round Toggle + Collapse/Save */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+              Where do you want to go?
+            </h1>
+            <div className="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => applyLiveControlChange({ tripType: "one_way" })}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
+                  tripType === "one_way"
+                    ? "bg-white text-brand-700 shadow-sm dark:bg-slate-900 dark:text-sky-300"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
+                }`}
+              >
+                <ArrowRight className="h-3 w-3" />
+                Single
+              </button>
+              <button
+                type="button"
+                onClick={() => applyLiveControlChange({ tripType: "round_trip" })}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
+                  tripType === "round_trip"
+                    ? "bg-white text-brand-700 shadow-sm dark:bg-slate-900 dark:text-sky-300"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
+                }`}
+              >
+                <Repeat className="h-3 w-3" />
+                Round Trip
+              </button>
+            </div>
+          </div>
 
-        {/* Row 1: Single Trip / Round Trip Segmented Toggle */}
-        <div className="mt-3.5 inline-flex w-full rounded-2xl bg-slate-100 p-1 sm:w-auto dark:bg-slate-800">
-          <button
-            type="button"
-            onClick={() => applyLiveControlChange({ tripType: "one_way" })}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition sm:flex-none ${
-              tripType === "one_way"
-                ? "bg-white text-brand-700 shadow-sm dark:bg-slate-900 dark:text-sky-300"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
-            }`}
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-            Single Trip
-          </button>
-          <button
-            type="button"
-            onClick={() => applyLiveControlChange({ tripType: "round_trip" })}
-            className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition sm:flex-none ${
-              tripType === "round_trip"
-                ? "bg-white text-brand-700 shadow-sm dark:bg-slate-900 dark:text-sky-300"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
-            }`}
-          >
-            <Repeat className="h-3.5 w-3.5" />
-            Round Trip
-          </button>
+          <div className="flex items-center gap-1.5">
+            {plan && (
+              <button
+                type="button"
+                onClick={() => setControlsExpanded(false)}
+                className="rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+              >
+                Hide
+              </button>
+            )}
+            {plan && (
+              <button
+                onClick={handleSaveTrip}
+                disabled={savingTrip}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-60 dark:bg-brand-600 dark:hover:bg-brand-700"
+              >
+                {savingTrip ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+                <span>{savedTripId ? "Save Copy" : "Save Trip"}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Row 2: Connected From -> To Route Input Box with pinned Swap button */}
@@ -815,40 +911,36 @@ function PlannerContent() {
           </div>
         )}
 
-        {/* Real-Time Data Sources + Dynamic Quick Launch Routes */}
+        {/* Real-Time Quick Launch Routes (zero noisy banner box) */}
         {!plan && (
-          <div className="mt-5 space-y-4">
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-              <Radio className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Real-Time Live Data Active:</span>
-              <span className="font-medium text-emerald-800 dark:text-emerald-300">
-                OpenStreetMap Nominatim · OSRM road routes · Open-Meteo weather · NVIDIA Qwen4 AI
-              </span>
-            </div>
-
-            <div>
-              <div className="mb-3 flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-slate-800">
+            <div className="mb-2.5 flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
                 <h2 className="text-sm font-extrabold text-slate-800 dark:text-white">
                   Quick Launch Routes
                 </h2>
-                <span className="text-[11px] font-medium text-slate-500">
-                  Pick a route below or search any place above
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <Radio className="h-2.5 w-2.5" /> Live
                 </span>
               </div>
-              <CorridorCards
-                mode="select"
-                onSelect={(selPrompt, o, d, days) => {
-                  setOriginInput(o);
-                  setDestInput(d);
-                  setDaysInput(days);
-                  setPrompt(selPrompt);
-                  void handlePlan(undefined, selPrompt);
-                }}
-              />
+              <span className="text-[11px] font-medium text-slate-500">
+                OSM · OSRM · Open-Meteo · AI
+              </span>
             </div>
+            <CorridorCards
+              mode="select"
+              onSelect={(selPrompt, o, d, days) => {
+                setOriginInput(o);
+                setDestInput(d);
+                setDaysInput(days);
+                setPrompt(selPrompt);
+                void handlePlan(undefined, selPrompt);
+              }}
+            />
           </div>
         )}
       </div>
+      )}
 
       {/* Generated Split View — "Your Trip Plan" */}
       {plan && (
@@ -904,7 +996,7 @@ function PlannerContent() {
             }`}
           >
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-soft dark:border-slate-800 dark:bg-slate-900">
-              <div className="relative h-40 w-full overflow-hidden">
+              <div className="relative h-32 w-full overflow-hidden">
                 <img
                   src={getCorridorImage(plan.origin, plan.destination)}
                   alt={`${plan.origin} to ${plan.destination}`}
@@ -1121,8 +1213,41 @@ function PlannerContent() {
 
               <div className="max-h-[62vh] overflow-y-auto p-3.5 sm:p-4 xl:max-h-[540px]">
                 {activeTab === "itinerary" && (
-                  <div className="space-y-5">
-                    {plan.itinerary.days.map((day) => (
+                  <div className="space-y-4">
+                    {/* Crisp Day Filter Pills (All | Day 1 | Day 2 ...) */}
+                    {plan.itinerary.days.length > 1 && (
+                      <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setDayFilter("all")}
+                          className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                            dayFilter === "all"
+                              ? "bg-slate-900 text-white dark:bg-brand-600"
+                              : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                          }`}
+                        >
+                          All Days ({plan.itinerary.days.length})
+                        </button>
+                        {plan.itinerary.days.map((d) => (
+                          <button
+                            key={d.day}
+                            type="button"
+                            onClick={() => setDayFilter(d.day)}
+                            className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                              dayFilter === d.day
+                                ? "bg-brand-600 text-white shadow-sm"
+                                : "bg-slate-100 text-slate-600 hover:bg-brand-50 hover:text-brand-700 dark:bg-slate-800 dark:text-slate-300"
+                            }`}
+                          >
+                            Day {d.day}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {plan.itinerary.days
+                      .filter((day) => dayFilter === "all" || day.day === dayFilter)
+                      .map((day) => (
                       <div key={day.day}>
                         {/* Clean scannable Day header */}
                         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
