@@ -68,7 +68,7 @@ const SPOT_META: Record<string, { km: string; from: string }> = {
   jaipur: { km: "280 km", from: "Delhi" },
   mysuru: { km: "145 km", from: "Bengaluru" },
   goa: { km: "630 km", from: "Hyderabad" },
-  munnar: { km: "127 km", from: "Kochi" },
+  kerala: { km: "127 km", from: "Kochi" },
 };
 
 function resolveSpotImage(key: string): string {

@@ -90,13 +90,13 @@ export function HeroBanner() {
               />
             </div>
 
-            <div className="flex items-center gap-1.5 px-2 sm:px-2.5">
+            <div className="flex h-9 items-center gap-2 px-3 sm:px-2.5">
               <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               <select
                 value={days}
                 onChange={(e) => setDays(Number(e.target.value))}
                 aria-label="Trip duration"
-                className="h-9 w-full bg-transparent text-xs font-extrabold text-slate-800 outline-none sm:w-auto dark:text-white"
+                className="h-full w-full cursor-pointer border-0 bg-transparent p-0 text-xs font-extrabold leading-none text-slate-800 outline-none sm:w-auto dark:text-white"
               >
                 {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                   <option key={d} value={d} className="text-slate-900">
