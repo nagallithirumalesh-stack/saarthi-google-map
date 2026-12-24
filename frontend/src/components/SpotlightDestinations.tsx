@@ -64,6 +64,13 @@ const FALLBACK_SPOTS: SpotlightDestination[] = [
   },
 ];
 
+const SPOT_META: Record<string, { km: string; from: string }> = {
+  jaipur: { km: "280 km", from: "Delhi" },
+  mysuru: { km: "145 km", from: "Bengaluru" },
+  goa: { km: "630 km", from: "Hyderabad" },
+  munnar: { km: "127 km", from: "Kochi" },
+};
+
 function resolveSpotImage(key: string): string {
   const map: Record<string, string> = {
     jaipur: MEDIA.jaipur,
@@ -166,38 +173,48 @@ export function SpotlightDestinations({ showSearch = true }: { showSearch?: bool
         </form>
       )}
 
-      {/* Spotlight cards with real-time Open-Meteo weather badges */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        {spots.map((dest) => (
-          <Link
-            key={dest.id}
-            href={`/planner?prompt=${encodeURIComponent(dest.prompt)}`}
-            className="group relative aspect-[16/11] overflow-hidden rounded-2xl shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-card"
-          >
-            <img
-              src={resolveSpotImage(dest.image_key)}
-              alt={dest.name}
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/15 to-transparent" />
+      {/* Spotlight cards with real-time Open-Meteo weather + route distance hierarchy */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3.5">
+        {spots.map((dest) => {
+          const meta = SPOT_META[dest.id];
+          return (
+            <Link
+              key={dest.id}
+              href={`/planner?prompt=${encodeURIComponent(dest.prompt)}`}
+              className="group relative aspect-[16/10] overflow-hidden rounded-2xl shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-card"
+            >
+              <img
+                src={resolveSpotImage(dest.image_key)}
+                alt={dest.name}
+                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
 
-            {dest.temperature_c !== null && (
-              <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-slate-950/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
-                <CloudSun className="h-3 w-3 text-amber-300" />
-                {dest.temperature_c}°C
-              </span>
-            )}
+              {dest.temperature_c !== null && (
+                <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-slate-950/65 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+                  <CloudSun className="h-3 w-3 text-amber-300" />
+                  {dest.temperature_c}°C
+                </span>
+              )}
 
-            <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white sm:bottom-3 sm:left-3.5">
-              <p className="text-xs font-extrabold leading-tight drop-shadow sm:text-sm">
-                {dest.name}
-              </p>
-              <p className="mt-0.5 truncate text-[10px] font-medium text-white/85">
-                {dest.condition ? `${dest.condition} · ${dest.recommended_days}d` : dest.state}
-              </p>
-            </div>
-          </Link>
-        ))}
+              <div className="absolute bottom-2 left-2.5 right-2.5 text-white sm:bottom-2.5 sm:left-3">
+                <p className="text-[13px] font-extrabold leading-tight drop-shadow sm:text-sm">
+                  {dest.name}
+                </p>
+                <p className="mt-0.5 flex items-center justify-between gap-1 truncate text-[10px] font-medium text-white/85">
+                  <span className="truncate">
+                    {dest.condition ? `${dest.condition} · ${dest.recommended_days}d` : dest.state}
+                  </span>
+                  {meta && (
+                    <span className="hidden shrink-0 rounded bg-white/20 px-1.5 py-px text-[9px] font-bold text-white backdrop-blur sm:inline">
+                      {meta.km}
+                    </span>
+                  )}
+                </p>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

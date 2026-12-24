@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { ArrowRight, Play, Search } from "lucide-react";
-import Link from "next/link";
+import { ArrowRight, Calendar, Play } from "lucide-react";
 import { HomeLiveBadge } from "@/components/HomeLiveBadge";
 import { MEDIA } from "@/lib/media";
 
@@ -15,88 +15,120 @@ const QUICK_CHIPS = [
 
 export function HeroBanner() {
   const router = useRouter();
-  const [query, setQuery] = useState("");
+  const [origin, setOrigin] = useState("");
+  const [destination, setDestination] = useState("");
+  const [days, setDays] = useState(3);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const cleaned = query.trim();
-    if (!cleaned) {
+    const o = origin.trim();
+    const d = destination.trim();
+    if (!o && !d) {
       router.push("/planner");
       return;
     }
     const prompt =
-      cleaned.toLowerCase().includes(" to ") || cleaned.toLowerCase().startsWith("plan ")
-        ? cleaned
-        : `Plan a 3-day road trip to ${cleaned}`;
+      o && d
+        ? `Plan a ${days}-day road trip from ${o} to ${d}`
+        : `Plan a ${days}-day road trip to ${d || o}`;
     router.push(`/planner?prompt=${encodeURIComponent(prompt)}`);
   }
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-slate-900 shadow-[0_20px_50px_-20px_rgba(15,23,42,0.35)]">
-      {/* Full-bleed crisp photography — airplane stays clear in upper-right sky */}
+    <section className="relative overflow-hidden rounded-3xl bg-slate-900 shadow-[0_18px_45px_-22px_rgba(15,23,42,0.45)]">
+      {/* Full-bleed vibrant coastal highway + jet — object position keeps tailfin & wings unclipped */}
       <img
         src={MEDIA.hero}
         alt="Coastal mountain highway under bright blue sky with passenger jet"
-        className="absolute inset-0 h-full w-full object-cover object-[78%_30%] sm:object-right"
+        className="absolute inset-0 h-full w-full object-cover object-[78%_14%] sm:object-[right_18%]"
       />
-      {/* Valid Tailwind v3 directional scrim: crisp white text contrast on both mobile & desktop */}
+      {/* Valid Tailwind v3 directional scrim: bold contrast on left, crystal-clear jet on right */}
       <div className="pointer-events-none absolute inset-0 bg-slate-950/45 sm:bg-transparent" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/50 to-slate-950/15" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/15" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/55 to-slate-950/15" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/10" />
 
-      <div className="relative z-10 flex min-h-[260px] flex-col justify-between px-5 py-5 sm:min-h-[295px] sm:px-9 sm:py-7 lg:min-h-[310px]">
-        {/* Top single clean live badge */}
-        <HomeLiveBadge overlay />
+      <div className="relative z-10 flex min-h-[258px] flex-col justify-between px-5 py-5 sm:min-h-[296px] sm:px-8 sm:py-6 lg:px-10">
+        {/* Top row: single live status badge */}
+        <div className="flex items-center justify-between gap-2">
+          <HomeLiveBadge overlay />
+        </div>
 
-        {/* Headline + Integrated Search Bar */}
-        <div className="mt-5 max-w-xl sm:mt-6">
-          <h1 className="text-[1.95rem] font-extrabold leading-[1.06] tracking-tight text-white drop-shadow-sm sm:text-4xl lg:text-[2.95rem]">
+        {/* Center-bottom headline + Google-Flights-style From/To/Days command pill */}
+        <div className="mt-4 max-w-2xl sm:mt-5">
+          <h1 className="text-[1.85rem] font-extrabold leading-[1.06] tracking-tight text-white drop-shadow-sm sm:text-4xl lg:text-[2.75rem]">
             Plan Smart. Travel <span className="text-sky-300">Better.</span>
           </h1>
-
-          <p className="mt-2 max-w-md text-xs font-medium leading-relaxed text-white/85 sm:text-sm">
-            Real road routes, live weather, and personalized itineraries — instant, no login needed.
+          <p className="mt-1.5 max-w-lg text-xs font-medium text-white/85 sm:text-[13px]">
+            Real OSRM road routes, live Open-Meteo weather, and instant day-by-day plans.
           </p>
 
-          {/* Integrated glassy command search bar */}
           <form
             onSubmit={handleSubmit}
-            className="mt-4 flex flex-col gap-1.5 rounded-2xl border border-white/25 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl sm:flex-row sm:items-center dark:bg-slate-900/95"
+            className="mt-3.5 grid grid-cols-1 gap-1.5 rounded-2xl border border-white/25 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl sm:grid-cols-[1fr_1fr_auto_auto] sm:items-center sm:gap-1 dark:bg-slate-900/95"
           >
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <div className="relative flex items-center border-b border-slate-200/80 sm:border-b-0 sm:border-r dark:border-slate-700">
+              <span className="ml-3 h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
               <input
                 type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search city or route (e.g. Goa, Leh)..."
-                aria-label="Search any route or destination"
-                className="h-10 w-full rounded-xl bg-transparent pl-10 pr-3 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none dark:text-white"
+                value={origin}
+                onChange={(e) => setOrigin(e.target.value)}
+                placeholder="From city"
+                aria-label="Origin city"
+                className="h-9 w-full bg-transparent px-2.5 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none dark:text-white"
               />
             </div>
+
+            <div className="relative flex items-center border-b border-slate-200/80 sm:border-b-0 sm:border-r dark:border-slate-700">
+              <span className="ml-3 h-2 w-2 shrink-0 rounded-full bg-rose-500" />
+              <input
+                type="text"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                placeholder="To destination (Goa, Leh...)"
+                aria-label="Destination city"
+                className="h-9 w-full bg-transparent px-2.5 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none dark:text-white"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 px-2 sm:px-2.5">
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <select
+                value={days}
+                onChange={(e) => setDays(Number(e.target.value))}
+                aria-label="Trip duration"
+                className="h-9 w-full bg-transparent text-xs font-extrabold text-slate-800 outline-none sm:w-auto dark:text-white"
+              >
+                {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                  <option key={d} value={d} className="text-slate-900">
+                    {d} {d === 1 ? "Day" : "Days"}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <button
               type="submit"
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-5 text-sm font-bold text-white shadow-glow transition hover:bg-brand-700"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-5 text-xs font-extrabold text-white shadow-glow transition hover:bg-brand-700 sm:text-sm"
             >
-              Start Planning
-              <ArrowRight className="h-4 w-4" />
+              Plan Trip
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </form>
 
-          {/* Subtle quick-launch chips + Live Demo link */}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {/* Compact single-line quick chips + Live Demo */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {QUICK_CHIPS.map((chip) => (
               <Link
                 key={chip.label}
                 href={`/planner?prompt=${encodeURIComponent(chip.prompt)}`}
-                className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-white/25"
+                className="rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-white/25"
               >
                 {chip.label}
               </Link>
             ))}
             <Link
               href="/planner?demo=1"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/35 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md transition hover:bg-slate-950/55"
+              className="inline-flex items-center gap-1 rounded-full border border-white/30 bg-slate-950/40 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-md transition hover:bg-slate-950/60"
             >
               <Play className="h-2.5 w-2.5 fill-current" />
               Live Demo

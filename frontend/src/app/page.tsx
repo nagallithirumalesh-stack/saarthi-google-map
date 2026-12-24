@@ -3,6 +3,7 @@ import { ArrowRight, MapPin, Route, ShieldCheck } from "lucide-react";
 import { CorridorCards } from "@/components/CorridorCards";
 import { HeroBanner } from "@/components/HeroBanner";
 import { Navbar } from "@/components/Navbar";
+import { RecentTripStrip } from "@/components/RecentTripStrip";
 import { SpotlightDestinations } from "@/components/SpotlightDestinations";
 
 export default function HomePage() {
@@ -10,20 +11,23 @@ export default function HomePage() {
     <div className="min-h-screen bg-[#f4f7fc] dark:bg-[#0b1120]">
       <Navbar />
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 pb-24 pt-3 sm:space-y-6 sm:px-6 sm:pt-4 lg:pb-10">
-        {/* Commanding compact hero with integrated live trip search */}
+      <main className="mx-auto max-w-7xl space-y-4 px-4 pb-24 pt-3 sm:space-y-5 sm:px-6 sm:pt-4 lg:pb-8">
+        {/* Commanding compact hero with From → To → Days command bar */}
         <HeroBanner />
 
-        {/* Open-canvas Trending Destinations (all 4 sit cleanly inside desktop fold) */}
+        {/* Zero-clutter 1-click resume bar (renders only when a user has a saved trip) */}
+        <RecentTripStrip />
+
+        {/* Open-canvas Trending Destinations with live weather + distance pills */}
         <section>
-          <div className="mb-2.5 flex items-end justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <div className="flex items-baseline gap-2.5">
+              <h2 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
                 Trending Destinations
               </h2>
-              <p className="text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
-                Live weather right now — tap to launch an itinerary.
-              </p>
+              <span className="hidden rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 sm:inline-block dark:bg-emerald-950/40 dark:text-emerald-300">
+                Live Weather
+              </span>
             </div>
             <Link
               href="/planner"
@@ -38,19 +42,19 @@ export default function HomePage() {
 
         {/* Open-canvas horizontal Road-Trip Corridors carousel */}
         <section>
-          <div className="mb-2.5">
-            <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+          <div className="mb-2 flex items-baseline gap-2.5">
+            <h2 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
               Popular Road Trips
             </h2>
-            <p className="text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
-              Curated highway corridors with distances, stops, and cost estimates.
-            </p>
+            <span className="hidden text-xs font-medium text-slate-500 sm:inline dark:text-slate-400">
+              Curated highways with distances &amp; cost estimates
+            </span>
           </div>
           <CorridorCards mode="link" />
         </section>
 
-        {/* Quiet, refined bottom trust row */}
-        <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-4 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        {/* Quiet, refined single-row footer */}
+        <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-3.5 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Route className="h-3.5 w-3.5 text-brand-600" />
             Saarthi-Powered Travel Plans
