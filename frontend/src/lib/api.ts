@@ -14,8 +14,27 @@ import type {
   User,
 } from "@/types";
 
-const API_BASE =
-  (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+const RAW_API_BASE = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+
+function isLocalHostname(host: string): boolean {
+  return host === "localhost" || host === "127.0.0.1" || host === "::1";
+}
+
+function getEffectiveApiBase(): string | null {
+  if (typeof window !== "undefined") {
+    const onLocalPage = isLocalHostname(window.location.hostname);
+    if (!RAW_API_BASE) {
+      // On deployed Vercel / Firebase Hosting with no cloud backend URL configured,
+      // stay purely serverless (zero failed requests to visitors' localhost:8000).
+      return onLocalPage ? "http://localhost:8000" : null;
+    }
+    if (!onLocalPage && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(RAW_API_BASE)) {
+      return null;
+    }
+    return RAW_API_BASE;
+  }
+  return RAW_API_BASE || null;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -45,6 +64,11 @@ async function request<T>(
   requiresAuth = true,
   timeoutMs = 4500
 ): Promise<T> {
+  const apiBase = getEffectiveApiBase();
+  if (!apiBase) {
+    throw new ApiError("Serverless mode active (no remote backend configured).", 0);
+  }
+
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(options.headers as Record<string, string> | undefined),
@@ -61,7 +85,7 @@ async function request<T>(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}${path}`, {
+    res = await fetch(`${apiBase}${path}`, {
       ...options,
       headers,
       cache: "no-store",
