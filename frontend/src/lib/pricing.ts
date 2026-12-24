@@ -1,60 +1,130 @@
 import type { AgentTripResponse, TravelMode, TripType } from "@/types";
 
 /**
- * Mirrors backend _estimate_transport_cost & _recalculate_budget exactly
- * so changing Trip Type, Mode, People, or Budget updates the loaded plan
- * in real time with 100% accuracy (0ms latency).
+ * Single source of truth for realistic Indian travel cost estimates (2025/26 rates).
+ * Reused by both recalculatePlanCosts (0ms updates) and TripInsights mode comparison.
  */
+export interface ModeEstimateDetail {
+  id: TravelMode;
+  label: string;
+  subtitle: string;
+  cost: number;
+  perPerson: number;
+  hours: number;
+  effectiveKm: number;
+  hoursMultiplier: number;
+  transportLabel: string;
+  note?: string;
+}
+
+export function estimateAllModes(
+  oneWayDistanceKm: number,
+  travelers: number,
+  tripType: TripType
+): ModeEstimateDetail[] {
+  const mult = tripType === "round_trip" ? 2 : 1;
+  const oneWay = Math.max(10, oneWayDistanceKm);
+  const dist = oneWay * mult;
+  const ppl = Math.max(1, travelers);
+  const suffix = mult === 2 ? " (Round Trip)" : "";
+
+  const cars = Math.max(1, Math.ceil(ppl / 4));
+  const bikes = Math.max(1, Math.ceil(ppl / 2));
+
+  // Car: Petrol ~₹102/L ÷ 16 km/L (₹6.38/km) + highway FASTag tolls (~₹1.25/km)
+  const carFuel = dist * 6.4;
+  const carTolls = dist >= 60 ? dist * 1.25 : 0;
+  const carCost = Math.round((carFuel + carTolls) * cars);
+
+  // Bike: Petrol ~₹102/L ÷ 38 km/L (₹2.68/km)
+  const bikeCost = Math.round(dist * 2.7 * bikes);
+
+  // Train: Indian Railways realistic avg SL/3AC blend (₹80 base + ₹1.15/km, min ₹160/leg)
+  const trainPerLeg = Math.max(160, 80 + oneWay * 1.15);
+  const trainCost = Math.round(trainPerLeg * mult * ppl);
+
+  // AC Bus: KSRTC/APSRTC/Volvo AC coach (~₹130 base + ₹1.75/km, min ₹220/leg)
+  const busPerLeg = Math.max(220, 130 + oneWay * 1.75);
+  const busCost = Math.round(busPerLeg * mult * ppl);
+
+  // Flight: Domestic economy realistic base + taxes (₹2,400/leg + ₹3.6/km)
+  const flightPerLeg = 2400 + oneWay * 3.6;
+  const flightCost = Math.round(flightPerLeg * mult * ppl);
+  const shortHop = oneWay < 280;
+
+  return [
+    {
+      id: "car",
+      label: "Car",
+      subtitle: carTolls > 0 ? "Fuel + tolls" : "Fuel only",
+      cost: carCost,
+      perPerson: Math.round(carCost / ppl),
+      hours: Number((dist / 58).toFixed(1)),
+      effectiveKm: Number(dist.toFixed(1)),
+      hoursMultiplier: mult,
+      transportLabel: `${cars} Car${cars > 1 ? "s" : ""} · ${carTolls > 0 ? "Fuel & Tolls" : "Fuel"}${suffix}`,
+    },
+    {
+      id: "bike",
+      label: "Bike",
+      subtitle: `${bikes} bike${bikes > 1 ? "s" : ""} · fuel`,
+      cost: bikeCost,
+      perPerson: Math.round(bikeCost / ppl),
+      hours: Number((dist / 50).toFixed(1)),
+      effectiveKm: Number(dist.toFixed(1)),
+      hoursMultiplier: mult,
+      transportLabel: `${bikes} Bike${bikes > 1 ? "s" : ""} · Fuel${suffix}`,
+    },
+    {
+      id: "train",
+      label: "Train",
+      subtitle: "Avg SL / 3AC",
+      cost: trainCost,
+      perPerson: Math.round(trainCost / ppl),
+      hours: Number((dist / 62 + 0.6 * mult).toFixed(1)),
+      effectiveKm: Number(dist.toFixed(1)),
+      hoursMultiplier: mult,
+      transportLabel: `${ppl} Train Ticket${ppl > 1 ? "s" : ""} (SL/3AC)${suffix}`,
+    },
+    {
+      id: "bus",
+      label: "Bus",
+      subtitle: "AC seater / Volvo",
+      cost: busCost,
+      perPerson: Math.round(busCost / ppl),
+      hours: Number((dist / 48 + 0.4 * mult).toFixed(1)),
+      effectiveKm: Number(dist.toFixed(1)),
+      hoursMultiplier: mult,
+      transportLabel: `${ppl} AC Bus Seat${ppl > 1 ? "s" : ""}${suffix}`,
+    },
+    {
+      id: "flight",
+      label: "Flight",
+      subtitle: shortHop ? "Check direct" : "Economy est.",
+      cost: flightCost,
+      perPerson: Math.round(flightCost / ppl),
+      hours: Number((Math.max(0.9, oneWay / 650) * mult + 1.5 * mult).toFixed(1)),
+      effectiveKm: Number(dist.toFixed(1)),
+      hoursMultiplier: mult,
+      transportLabel: `${ppl} Flight Ticket${ppl > 1 ? "s" : ""}${suffix}`,
+      note: shortHop ? "Limited direct flights on short routes" : undefined,
+    },
+  ];
+}
+
 export function estimateTransportCost(
   oneWayDistanceKm: number,
   travelers: number,
   travelMode: TravelMode,
   tripType: TripType
 ): { cost: number; label: string; effectiveKm: number; hoursMultiplier: number } {
-  const mult = tripType === "round_trip" ? 2 : 1;
-  const dist = Math.max(10, oneWayDistanceKm) * mult;
-  const suffix = mult === 2 ? " (Round Trip)" : "";
-
-  if (travelMode === "bike") {
-    const vehicles = Math.max(1, Math.ceil(travelers / 2));
-    return {
-      cost: Math.round(dist * 3.4 * vehicles),
-      label: `${vehicles} Bike${vehicles > 1 ? "s" : ""} · Fuel${suffix}`,
-      effectiveKm: Number(dist.toFixed(1)),
-      hoursMultiplier: mult,
-    };
-  }
-  if (travelMode === "train") {
-    return {
-      cost: Math.round(dist * 1.45 * travelers),
-      label: `${travelers} Train Ticket${travelers > 1 ? "s" : ""}${suffix}`,
-      effectiveKm: Number(dist.toFixed(1)),
-      hoursMultiplier: mult,
-    };
-  }
-  if (travelMode === "bus") {
-    return {
-      cost: Math.round(dist * 2.15 * travelers),
-      label: `${travelers} AC Bus Seat${travelers > 1 ? "s" : ""}${suffix}`,
-      effectiveKm: Number(dist.toFixed(1)),
-      hoursMultiplier: mult,
-    };
-  }
-  if (travelMode === "flight") {
-    return {
-      cost: Math.round((1850 * mult + dist * 4.8) * travelers),
-      label: `${travelers} Flight Ticket${travelers > 1 ? "s" : ""}${suffix}`,
-      effectiveKm: Number(dist.toFixed(1)),
-      hoursMultiplier: mult,
-    };
-  }
-
-  const vehicles = Math.max(1, Math.ceil(travelers / 4));
+  const all = estimateAllModes(oneWayDistanceKm, travelers, tripType);
+  const picked = all.find((m) => m.id === travelMode) ?? all[0];
   return {
-    cost: Math.round((dist * 7.8 + dist * 1.2) * vehicles),
-    label: `${vehicles} Car${vehicles > 1 ? "s" : ""} · Fuel & Tolls${suffix}`,
-    effectiveKm: Number(dist.toFixed(1)),
-    hoursMultiplier: mult,
+    cost: picked.cost,
+    label: picked.transportLabel,
+    effectiveKm: picked.effectiveKm,
+    hoursMultiplier: picked.hoursMultiplier,
   };
 }
 
