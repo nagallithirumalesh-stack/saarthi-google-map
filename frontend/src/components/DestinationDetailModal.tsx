@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -142,6 +143,11 @@ export function DestinationDetailModal({
   const [forecast, setForecast] = useState<LiveDayForecast[]>([]);
   const [liveWeatherText, setLiveWeatherText] = useState<string | null>(null);
   const [liveTemp, setLiveTemp] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const guide = destination ? DESTINATION_GUIDES[destination.id] : null;
 
@@ -212,7 +218,7 @@ export function DestinationDetailModal({
     };
   }, [destination, guide]);
 
-  if (!destination || !guide) return null;
+  if (!mounted || !destination || !guide) return null;
 
   const plannerTarget = `/planner?prompt=${encodeURIComponent(destination.prompt)}`;
 
@@ -225,7 +231,7 @@ export function DestinationDetailModal({
     router.push(plannerTarget);
   }
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[110] flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
@@ -440,6 +446,7 @@ export function DestinationDetailModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
