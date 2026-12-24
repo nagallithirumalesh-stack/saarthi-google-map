@@ -4,6 +4,11 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { ArrowLeft, CheckCircle2, KeyRound, Loader2, Lock, Mail } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import {
+  formatFirebaseAuthError,
+  isFirebaseConfigured,
+  sendFirebasePasswordReset,
+} from "@/lib/firebase";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 
 export default function ForgotPasswordPage() {
@@ -20,19 +25,30 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError(null);
     setNotice(null);
+    const cleanEmail = email.trim().toLowerCase();
     try {
-      const res = await api.forgotPassword(email.trim().toLowerCase());
+      if (isFirebaseConfigured) {
+        await sendFirebasePasswordReset(cleanEmail);
+        setNotice(`Password reset link sent to ${cleanEmail}. Check your inbox and spam folder.`);
+        setStep("done");
+        return;
+      }
+      const res = await api.forgotPassword(cleanEmail);
       setNotice(res.message);
       if (res.reset_token) {
         setResetToken(res.reset_token);
       }
       setStep("reset");
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not reach the Saarthi server. Please try again later."
-      );
+      if (isFirebaseConfigured) {
+        setError(formatFirebaseAuthError(err));
+      } else {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not reach the Saarthi server. Please try again later."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -65,7 +81,9 @@ export default function ForgotPasswordPage() {
           Reset Password
         </h1>
         <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-          Generate a 15-minute signed reset token and choose a new password.
+          {isFirebaseConfigured
+            ? "We’ll send a secure Firebase password-reset link directly to your email."
+            : "Generate a 15-minute signed reset token and choose a new password."}
         </p>
 
         {error && (
@@ -105,7 +123,13 @@ export default function ForgotPasswordPage() {
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-bold text-white shadow-glow transition hover:bg-brand-700 disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {loading ? "Generating token..." : "Request Reset Token"}
+              {loading
+                ? isFirebaseConfigured
+                  ? "Sending reset link..."
+                  : "Generating token..."
+                : isFirebaseConfigured
+                ? "Send Reset Email"
+                : "Request Reset Token"}
             </button>
           </form>
         )}

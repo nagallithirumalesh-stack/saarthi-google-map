@@ -482,6 +482,7 @@ function PlannerContent() {
       updated_at: new Date().toISOString(),
     };
     upsertLocalTrip(localTrip);
+    void syncTripToFirestore(localTrip);
     setSavedTripId(localTrip.id);
     setFeedback({ type: "success", text: `Saved "${localTrip.title}" to My Trips.` });
     try {
@@ -499,7 +500,7 @@ function PlannerContent() {
       void syncTripToFirestore(saved);
       setSavedTripId(saved.id);
     } catch {
-      // Already saved locally with 0ms delay!
+      // Already saved locally + Cloud Firestore (when signed in) with 0ms delay!
     } finally {
       setSavingTrip(false);
     }

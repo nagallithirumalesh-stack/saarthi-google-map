@@ -6,7 +6,12 @@ import { FormEvent, useState } from "react";
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { setAuth } from "@/lib/auth";
-import { isFirebaseConfigured, signInWithGoogle } from "@/lib/firebase";
+import {
+  formatFirebaseAuthError,
+  isFirebaseConfigured,
+  signInWithEmail,
+  signInWithGoogle,
+} from "@/lib/firebase";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 import { CompassBadgeIllustration } from "@/components/TravelIllustrations";
 
@@ -46,16 +51,39 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    const cleanEmail = email.trim().toLowerCase();
+
     try {
-      const res = await api.login({ email: email.trim().toLowerCase(), password });
+      if (isFirebaseConfigured) {
+        const fb = await signInWithEmail(cleanEmail, password);
+        try {
+          const res = await api.firebaseLogin(fb.idToken);
+          setAuth(res.access_token, res.user);
+        } catch {
+          setAuth("", {
+            id: 0,
+            email: fb.email || cleanEmail,
+            full_name: fb.displayName || cleanEmail.split("@")[0] || "Saarthi Traveler",
+            created_at: new Date().toISOString(),
+          });
+        }
+        router.push("/planner");
+        return;
+      }
+
+      const res = await api.login({ email: cleanEmail, password });
       setAuth(res.access_token, res.user);
       router.push("/planner");
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not reach the Saarthi server. You can continue as a guest anytime."
-      );
+      if (isFirebaseConfigured) {
+        setError(formatFirebaseAuthError(err));
+      } else {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not reach the Saarthi server. You can continue as a guest anytime."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -70,7 +98,6 @@ export default function LoginPage() {
         const res = await api.firebaseLogin(fb.idToken);
         setAuth(res.access_token, res.user);
       } catch {
-        // Keep seamless client-side session if backend isn't reachable on Vercel
         setAuth("", {
           id: 0,
           email: fb.email || "traveler@saarthi.app",
@@ -80,8 +107,7 @@ export default function LoginPage() {
       }
       router.push("/planner");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Google Sign-In cancelled or unavailable.";
-      setError(msg.includes("popup-closed") ? "Sign-in window closed." : msg);
+      setError(formatFirebaseAuthError(err));
     } finally {
       setGoogleLoading(false);
     }

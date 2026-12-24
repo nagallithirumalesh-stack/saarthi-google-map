@@ -12,6 +12,11 @@ import {
   Trash2,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import {
+  deleteTripFromFirestore,
+  fetchTripsFromFirestore,
+  syncTripToFirestore,
+} from "@/lib/firestore";
 import { loadLocalTrips, removeLocalTrip, saveLocalTrips, upsertLocalTrip } from "@/lib/localStore";
 import { getCorridorImage } from "@/lib/media";
 import { AppShell } from "@/components/AppShell";
@@ -29,27 +34,34 @@ export default function TripsPage() {
   const [editTitle, setEditTitle] = useState("");
 
   useEffect(() => {
-    // 0ms instant paint from localStorage, then silently sync with backend
+    // 0ms instant paint from localStorage, then sync from Cloud Firestore and/or FastAPI
     const local = loadLocalTrips();
     setTrips(local);
     setLoading(false);
 
+    const mergeAndSave = (remote: Trip[]) => {
+      if (remote.length === 0) return;
+      const mergedMap = new globalThis.Map<number, Trip>();
+      for (const t of [...remote, ...loadLocalTrips()]) {
+        mergedMap.set(t.id, t);
+      }
+      const merged = Array.from(mergedMap.values()).sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+      setTrips(merged);
+      saveLocalTrips(merged);
+    };
+
+    fetchTripsFromFirestore()
+      .then((fbTrips) => {
+        if (fbTrips) mergeAndSave(fbTrips);
+      })
+      .catch(() => {});
+
     api
       .listTrips()
-      .then((remote) => {
-        const mergedMap = new globalThis.Map<number, Trip>();
-        for (const t of [...remote, ...local]) {
-          mergedMap.set(t.id, t);
-        }
-        const merged = Array.from(mergedMap.values()).sort(
-          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-        setTrips(merged);
-        saveLocalTrips(merged);
-      })
-      .catch(() => {
-        // Keep local trips cleanly visible with zero error noise
-      });
+      .then((remote) => mergeAndSave(remote))
+      .catch(() => {});
   }, []);
 
   async function handleSaveRename(id: number) {
@@ -57,7 +69,9 @@ export default function TripsPage() {
     const nextTitle = editTitle.trim();
     const target = trips.find((t) => t.id === id);
     if (target) {
-      setTrips(upsertLocalTrip({ ...target, title: nextTitle }));
+      const updated = { ...target, title: nextTitle, updated_at: new Date().toISOString() };
+      setTrips(upsertLocalTrip(updated));
+      void syncTripToFirestore(updated);
     }
     setEditingId(null);
     setError(null);
@@ -67,6 +81,7 @@ export default function TripsPage() {
   async function handleDelete(id: number) {
     setTrips(removeLocalTrip(id));
     setError(null);
+    void deleteTripFromFirestore(id);
     api.deleteTrip(id).catch(() => {});
   }
 

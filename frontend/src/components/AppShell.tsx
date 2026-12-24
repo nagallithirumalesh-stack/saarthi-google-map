@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { isFirebaseConfigured } from "@/lib/firebase";
 import { DemoModeBadge } from "@/components/DemoModeBadge";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
@@ -47,7 +48,14 @@ export function AppShell({ title, isDemoMode, children }: AppShellProps) {
         setRoutingMode(h.routing_mode || (h.is_demo_mode ? "demo-offline" : "google-maps-live"));
         setDetectedDemo(h.routing_mode === "demo-offline");
       })
-      .catch(() => setDetectedDemo(true));
+      .catch(() => {
+        if (isFirebaseConfigured) {
+          setRoutingMode("firebase-serverless");
+          setDetectedDemo(false);
+        } else {
+          setDetectedDemo(true);
+        }
+      });
   }, [isDemoMode, pathname]);
 
   const effectiveDemo = typeof isDemoMode === "boolean" ? isDemoMode : detectedDemo;
@@ -102,6 +110,8 @@ export function AppShell({ title, isDemoMode, children }: AppShellProps) {
             ? "Offline sample data"
             : routingMode === "google-maps-live"
             ? "Google Maps API active"
+            : routingMode === "firebase-serverless"
+            ? "Firebase + Live OSM"
             : "Live OSM + AI routing"}
         </p>
         <button
@@ -169,6 +179,8 @@ export function AppShell({ title, isDemoMode, children }: AppShellProps) {
                     ? "Demo Mode — Simulated Map Data"
                     : routingMode === "google-maps-live"
                     ? "Live Google Maps"
+                    : routingMode === "firebase-serverless"
+                    ? "Serverless — Firebase + Live OSM"
                     : "Live OSM + AI"
                 }
               />

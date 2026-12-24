@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { clearAuth, getStoredUser } from "@/lib/auth";
-import { signOutFirebase } from "@/lib/firebase";
+import { isFirebaseConfigured, signOutFirebase } from "@/lib/firebase";
 import type { User } from "@/types";
 import { DemoModeBadge } from "@/components/DemoModeBadge";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
@@ -72,7 +72,14 @@ export function Navbar({ isDemoMode }: NavbarProps) {
         setRoutingMode(h.routing_mode || (h.is_demo_mode ? "demo-offline" : "google-maps-live"));
         setDetectedDemo(h.routing_mode === "demo-offline");
       })
-      .catch(() => setDetectedDemo(true));
+      .catch(() => {
+        if (isFirebaseConfigured) {
+          setRoutingMode("firebase-serverless");
+          setDetectedDemo(false);
+        } else {
+          setDetectedDemo(true);
+        }
+      });
   }, [isDemoMode, pathname]);
 
   // Fetch live local weather + highway corridor alerts directly from Open-Meteo
@@ -178,6 +185,8 @@ export function Navbar({ isDemoMode }: NavbarProps) {
                   ? "Demo Mode"
                   : routingMode === "google-maps-live"
                   ? "Google Maps"
+                  : routingMode === "firebase-serverless"
+                  ? "Serverless Live"
                   : "Live OSM + AI"
               }
             />

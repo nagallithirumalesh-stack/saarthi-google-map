@@ -6,7 +6,12 @@ import { FormEvent, useState } from "react";
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, User as UserIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { setAuth } from "@/lib/auth";
-import { isFirebaseConfigured, signInWithGoogle } from "@/lib/firebase";
+import {
+  formatFirebaseAuthError,
+  isFirebaseConfigured,
+  registerWithEmail,
+  signInWithGoogle,
+} from "@/lib/firebase";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 import { CompassBadgeIllustration } from "@/components/TravelIllustrations";
 
@@ -47,20 +52,44 @@ export default function RegisterPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    const cleanName = fullName.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
     try {
+      if (isFirebaseConfigured) {
+        const fb = await registerWithEmail(cleanName, cleanEmail, password);
+        try {
+          const res = await api.firebaseLogin(fb.idToken);
+          setAuth(res.access_token, res.user);
+        } catch {
+          setAuth("", {
+            id: 0,
+            email: fb.email || cleanEmail,
+            full_name: fb.displayName || cleanName,
+            created_at: new Date().toISOString(),
+          });
+        }
+        router.push("/preferences?onboarding=1");
+        return;
+      }
+
       const res = await api.register({
-        full_name: fullName.trim(),
-        email: email.trim().toLowerCase(),
+        full_name: cleanName,
+        email: cleanEmail,
         password,
       });
       setAuth(res.access_token, res.user);
       router.push("/preferences?onboarding=1");
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not reach the Saarthi server. You can continue as a guest anytime."
-      );
+      if (isFirebaseConfigured) {
+        setError(formatFirebaseAuthError(err));
+      } else {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not reach the Saarthi server. You can continue as a guest anytime."
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -84,8 +113,7 @@ export default function RegisterPage() {
       }
       router.push("/preferences?onboarding=1");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Google Sign-In cancelled or unavailable.";
-      setError(msg.includes("popup-closed") ? "Sign-in window closed." : msg);
+      setError(formatFirebaseAuthError(err));
     } finally {
       setGoogleLoading(false);
     }

@@ -21,6 +21,10 @@ import {
 import { api } from "@/lib/api";
 import { clearAuth, getStoredUser } from "@/lib/auth";
 import { signOutFirebase } from "@/lib/firebase";
+import {
+  fetchPreferencesFromFirestore,
+  savePreferencesToFirestore,
+} from "@/lib/firestore";
 import { loadLocalPreferences, saveLocalPreferences } from "@/lib/localStore";
 import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
@@ -85,6 +89,17 @@ function PreferencesContent() {
     setInterests(local.interests);
     setCurrency(local.preferred_currency);
 
+    fetchPreferencesFromFirestore()
+      .then((fbPref) => {
+        if (!fbPref) return;
+        setBudgetTier(fbPref.budget_tier);
+        setTravelStyle(fbPref.travel_style);
+        setInterests(fbPref.interests);
+        setCurrency(fbPref.preferred_currency);
+        saveLocalPreferences(fbPref);
+      })
+      .catch(() => {});
+
     api
       .getPreferences()
       .then((pref) => {
@@ -110,20 +125,15 @@ function PreferencesContent() {
     e.preventDefault();
     setSaving(true);
     setMessage(null);
-    saveLocalPreferences({
+    const nextPref = {
       budget_tier: budgetTier,
       travel_style: travelStyle,
       interests,
       preferred_currency: currency,
-    });
-    api
-      .updatePreferences({
-        budget_tier: budgetTier,
-        travel_style: travelStyle,
-        interests,
-        preferred_currency: currency,
-      })
-      .catch(() => {});
+    };
+    saveLocalPreferences(nextPref);
+    void savePreferencesToFirestore(nextPref);
+    api.updatePreferences(nextPref).catch(() => {});
     setMessage({
       type: "success",
       text: "Saved — future Saarthi plans will adapt automatically.",
