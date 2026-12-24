@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowRight, CloudSun, Search } from "lucide-react";
 import { api } from "@/lib/api";
+import { DestinationDetailModal } from "@/components/DestinationDetailModal";
 import { MEDIA } from "@/lib/media";
 import { fetchOpenMeteoBatch, wmoCondition } from "@/lib/weather";
 import type { SpotlightDestination } from "@/types";
@@ -86,6 +86,7 @@ export function SpotlightDestinations({ showSearch = true }: { showSearch?: bool
   const [spots, setSpots] = useState<SpotlightDestination[]>(FALLBACK_SPOTS);
   const [weatherLoading, setWeatherLoading] = useState(true);
   const [quickQuery, setQuickQuery] = useState("");
+  const [selectedSpot, setSelectedSpot] = useState<SpotlightDestination | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -181,11 +182,12 @@ export function SpotlightDestinations({ showSearch = true }: { showSearch?: bool
         {spots.map((dest, idx) => {
           const meta = SPOT_META[dest.id];
           return (
-            <Link
+            <button
               key={dest.id}
-              href={`/planner?prompt=${encodeURIComponent(dest.prompt)}`}
+              type="button"
+              onClick={() => setSelectedSpot(dest)}
               style={{ animationDelay: `${idx * 65}ms` }}
-              className="animate-fade-up card-interactive group relative aspect-[16/10] overflow-hidden rounded-2xl shadow-sm hover:shadow-card"
+              className="animate-fade-up card-interactive group relative aspect-[16/10] w-full overflow-hidden rounded-2xl text-left shadow-sm hover:shadow-card focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               <img
                 src={resolveSpotImage(dest.image_key)}
@@ -218,10 +220,17 @@ export function SpotlightDestinations({ showSearch = true }: { showSearch?: bool
                   )}
                 </p>
               </div>
-            </Link>
+            </button>
           );
         })}
       </div>
+
+      {/* Interactive live destination info modal */}
+      <DestinationDetailModal
+        destination={selectedSpot}
+        imageSrc={selectedSpot ? resolveSpotImage(selectedSpot.image_key) : MEDIA.hero}
+        onClose={() => setSelectedSpot(null)}
+      />
     </div>
   );
 }
