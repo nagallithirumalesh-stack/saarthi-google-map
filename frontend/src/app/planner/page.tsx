@@ -52,13 +52,15 @@ import { AuthGuard } from "@/components/AuthGuard";
 import { CorridorCards } from "@/components/CorridorCards";
 import { PlaceAutocomplete } from "@/components/PlaceAutocomplete";
 import { PlanningLoader } from "@/components/PlanningLoader";
+import { PlannerResultSkeleton } from "@/components/Skeletons";
+import { PlannerScenicStrip } from "@/components/TravelIllustrations";
 import { TripInsights } from "@/components/TripInsights";
 import type { AgentTripResponse, ItineraryStop, TravelMode, TripType } from "@/types";
 
 const RouteMap = dynamic(() => import("@/components/RouteMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[430px] items-center justify-center rounded-3xl border border-slate-200 bg-slate-100 text-sm text-slate-500">
+    <div className="skeleton flex h-full min-h-[430px] items-center justify-center rounded-3xl border border-slate-200/80 text-sm font-semibold text-slate-500 dark:border-slate-800">
       Loading interactive OpenStreetMap...
     </div>
   ),
@@ -562,7 +564,7 @@ function PlannerContent() {
 
       {/* Sleek collapsed control ribbon once a plan is generated — puts map & itinerary front-and-center */}
       {plan && !controlsExpanded ? (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-soft dark:border-slate-800 dark:bg-slate-900">
+        <div className="animate-pop-in flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-soft dark:border-slate-800 dark:bg-slate-900">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="truncate text-sm font-extrabold text-slate-900 sm:text-base dark:text-white">
               {plan.origin} → {plan.destination}
@@ -613,8 +615,8 @@ function PlannerContent() {
         </div>
       ) : (
       /* Sleek compact Planner Card — tight visual hierarchy, zero wasted space */
-      <div className="rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-soft sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-        {/* Band 1: Title + Inline Single/Round Toggle + Collapse/Save */}
+      <div className="animate-fade-up rounded-3xl border border-slate-200/80 bg-white p-3.5 shadow-soft sm:p-5 dark:border-slate-800 dark:bg-slate-900">
+        {/* Band 1: Title + Inline Single/Round Toggle + Scenic 2D Strip + Collapse/Save */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
@@ -648,7 +650,8 @@ function PlannerContent() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
+            <PlannerScenicStrip className="hidden h-12 w-36 md:block" />
             {plan && (
               <button
                 type="button"
@@ -719,18 +722,20 @@ function PlannerContent() {
 
           {/* Days + People compact side-by-side */}
           <div className="grid grid-cols-2 gap-2.5 lg:col-span-4">
-            <select
-              value={daysInput}
-              onChange={(e) => setDaysInput(Number(e.target.value))}
-              aria-label="Trip duration"
-              className="h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-3 text-sm font-bold text-slate-800 outline-none focus:border-brand-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            >
-              {[1, 2, 3, 4, 5, 6, 7, 10, 14].map((d) => (
-                <option key={d} value={d}>
-                  {d} {d === 1 ? "Day" : "Days"}
-                </option>
-              ))}
-            </select>
+            <div className="flex h-[46px] items-center rounded-2xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-brand-500 focus-within:bg-white dark:border-slate-700 dark:bg-slate-800">
+              <select
+                value={daysInput}
+                onChange={(e) => setDaysInput(Number(e.target.value))}
+                aria-label="Trip duration"
+                className="w-full cursor-pointer bg-transparent text-sm font-bold leading-normal text-slate-800 outline-none dark:text-white"
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 10, 14].map((d) => (
+                  <option key={d} value={d} className="text-slate-900">
+                    {d} {d === 1 ? "Day" : "Days"}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <div className="flex h-[46px] items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/70 px-1.5 dark:border-slate-700 dark:bg-slate-800">
               <button
@@ -942,9 +947,12 @@ function PlannerContent() {
       </div>
       )}
 
+      {/* Skeleton preview underneath loader while generating a fresh itinerary */}
+      {loadingPlan && !plan && <PlannerResultSkeleton />}
+
       {/* Generated Split View — "Your Trip Plan" */}
       {plan && (
-        <div className="mt-4 space-y-4 sm:mt-5">
+        <div className="animate-fade-up mt-4 space-y-4 sm:mt-5">
           {/* First-Principles Trip Insights: Mode Comparison + Live 3-Day Forecast + Smart Advisories */}
           <TripInsights
             distanceKm={plan.distance_km}
@@ -1213,7 +1221,7 @@ function PlannerContent() {
 
               <div className="max-h-[62vh] overflow-y-auto p-3.5 sm:p-4 xl:max-h-[540px]">
                 {activeTab === "itinerary" && (
-                  <div className="space-y-4">
+                  <div className="animate-pop-in space-y-4">
                     {/* Crisp Day Filter Pills (All | Day 1 | Day 2 ...) */}
                     {plan.itinerary.days.length > 1 && (
                       <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -1361,7 +1369,7 @@ function PlannerContent() {
 
                                 {/* Progressive disclosure: description appears ONLY when stop is selected */}
                                 {isSelected && stop.description && (
-                                  <p className="mt-2 border-t border-brand-200/60 pt-2 text-[11px] leading-relaxed text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                                  <p className="animate-pop-in mt-2 border-t border-brand-200/60 pt-2 text-[11px] leading-relaxed text-slate-600 dark:border-slate-700 dark:text-slate-300">
                                     {stop.description}
                                   </p>
                                 )}
@@ -1375,7 +1383,7 @@ function PlannerContent() {
                 )}
 
                 {activeTab === "refine" && (
-                  <div className="space-y-3">
+                  <div className="animate-pop-in space-y-3">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
                       <MessageSquare className="h-3.5 w-3.5 text-brand-600" />
                       Conversational Trip Refinement
@@ -1431,7 +1439,7 @@ function PlannerContent() {
                 )}
 
                 {activeTab === "details" && (
-                  <div className="space-y-4">
+                  <div className="animate-pop-in space-y-4">
                     <div className="rounded-2xl border border-brand-100 bg-brand-50/50 p-3.5 dark:border-slate-700 dark:bg-slate-800">
                       <p className="text-xs font-extrabold text-slate-900 dark:text-white">
                         Smart Cost Prediction Breakdown
@@ -1560,8 +1568,8 @@ export default function PlannerPage() {
     <AuthGuard>
       <Suspense
         fallback={
-          <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
-            Loading Saarthi Planner...
+          <div className="mx-auto max-w-7xl p-4 sm:p-6">
+            <PlannerResultSkeleton />
           </div>
         }
       >

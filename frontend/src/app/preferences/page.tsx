@@ -17,6 +17,7 @@ import { api } from "@/lib/api";
 import { loadLocalPreferences, saveLocalPreferences } from "@/lib/localStore";
 import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
+import { CompassBadgeIllustration } from "@/components/TravelIllustrations";
 import type { BudgetTier, TravelStyle } from "@/types";
 
 const BUDGET_TIERS: { value: BudgetTier; label: string; range: string }[] = [
@@ -122,7 +123,7 @@ export default function PreferencesPage() {
       <AppShell title="Profile & Preferences">
         <div className="mx-auto max-w-2xl space-y-4">
           {/* Clean Profile Summary Card */}
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-soft sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+          <section className="animate-fade-up flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-soft sm:p-6 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex min-w-0 items-center gap-3.5">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-lg font-extrabold text-white shadow-glow">
                 S
@@ -147,28 +148,29 @@ export default function PreferencesPage() {
                 </div>
               </div>
             </div>
+            <CompassBadgeIllustration className="hidden h-12 w-12 sm:block" />
           </section>
 
           {/* Main Preferences Card */}
           {loading ? (
             <div className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-soft dark:border-slate-800 dark:bg-slate-900">
-              <div className="h-4 w-1/3 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="skeleton h-4 w-1/3 rounded" />
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {[0, 1, 2, 3].map((i) => (
-                  <div key={i} className="h-16 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
+                  <div key={i} className="skeleton h-16 rounded-2xl" />
                 ))}
               </div>
-              <div className="h-4 w-1/4 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="skeleton h-4 w-1/4 rounded" />
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="h-14 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" />
+                  <div key={i} className="skeleton h-14 rounded-2xl" />
                 ))}
               </div>
             </div>
           ) : (
             <form
               onSubmit={handleSubmit}
-              className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-soft dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900"
+              className="animate-fade-up anim-delay-1 divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-soft dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900"
             >
               {/* Budget Tier */}
               <div className="p-5 sm:p-6">

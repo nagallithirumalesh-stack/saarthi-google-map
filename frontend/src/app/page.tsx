@@ -13,13 +13,17 @@ export default function HomePage() {
 
       <main className="mx-auto max-w-7xl space-y-4 px-4 pb-24 pt-3 sm:space-y-5 sm:px-6 sm:pt-4 lg:pb-8">
         {/* Commanding compact hero with From → To → Days command bar */}
-        <HeroBanner />
+        <div className="animate-fade-up">
+          <HeroBanner />
+        </div>
 
         {/* Zero-clutter 1-click resume bar (renders only when a user has a saved trip) */}
-        <RecentTripStrip />
+        <div className="animate-fade-up anim-delay-1">
+          <RecentTripStrip />
+        </div>
 
         {/* Open-canvas Trending Destinations with live weather + distance pills */}
-        <section>
+        <section className="animate-fade-up anim-delay-2">
           <div className="mb-2 flex items-center justify-between gap-3">
             <div className="flex items-baseline gap-2.5">
               <h2 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
@@ -41,7 +45,7 @@ export default function HomePage() {
         </section>
 
         {/* Open-canvas horizontal Road-Trip Corridors carousel */}
-        <section>
+        <section className="animate-fade-up anim-delay-3">
           <div className="mb-2 flex items-baseline gap-2.5">
             <h2 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg dark:text-white">
               Popular Road Trips
@@ -54,7 +58,7 @@ export default function HomePage() {
         </section>
 
         {/* Quiet, refined single-row footer */}
-        <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-3.5 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <footer className="animate-fade-up anim-delay-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-3.5 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <Route className="h-3.5 w-3.5 text-brand-600" />
             Saarthi-Powered Travel Plans

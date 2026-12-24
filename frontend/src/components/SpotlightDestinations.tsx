@@ -84,6 +84,7 @@ function resolveSpotImage(key: string): string {
 export function SpotlightDestinations({ showSearch = true }: { showSearch?: boolean }) {
   const router = useRouter();
   const [spots, setSpots] = useState<SpotlightDestination[]>(FALLBACK_SPOTS);
+  const [weatherLoading, setWeatherLoading] = useState(true);
   const [quickQuery, setQuickQuery] = useState("");
 
   useEffect(() => {
@@ -124,6 +125,8 @@ export function SpotlightDestinations({ showSearch = true }: { showSearch?: bool
         );
       } catch {
         // Keep clean fallback cards without crashing
+      } finally {
+        if (active) setWeatherLoading(false);
       }
     }
 
@@ -175,13 +178,14 @@ export function SpotlightDestinations({ showSearch = true }: { showSearch?: bool
 
       {/* Spotlight cards with real-time Open-Meteo weather + route distance hierarchy */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3.5">
-        {spots.map((dest) => {
+        {spots.map((dest, idx) => {
           const meta = SPOT_META[dest.id];
           return (
             <Link
               key={dest.id}
               href={`/planner?prompt=${encodeURIComponent(dest.prompt)}`}
-              className="group relative aspect-[16/10] overflow-hidden rounded-2xl shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-card"
+              style={{ animationDelay: `${idx * 65}ms` }}
+              className="animate-fade-up card-interactive group relative aspect-[16/10] overflow-hidden rounded-2xl shadow-sm hover:shadow-card"
             >
               <img
                 src={resolveSpotImage(dest.image_key)}
@@ -190,12 +194,14 @@ export function SpotlightDestinations({ showSearch = true }: { showSearch?: bool
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
 
-              {dest.temperature_c !== null && (
-                <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-slate-950/65 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
+              {dest.temperature_c !== null ? (
+                <span className="animate-pop-in absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-slate-950/65 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-md">
                   <CloudSun className="h-3 w-3 text-amber-300" />
                   {dest.temperature_c}°C
                 </span>
-              )}
+              ) : weatherLoading ? (
+                <span className="skeleton absolute right-2 top-2 h-4 w-11 rounded-full opacity-70" aria-hidden="true" />
+              ) : null}
 
               <div className="absolute bottom-2 left-2.5 right-2.5 text-white sm:bottom-2.5 sm:left-3">
                 <p className="text-[13px] font-extrabold leading-tight drop-shadow sm:text-sm">

@@ -8,8 +8,6 @@ import {
   Edit3,
   ExternalLink,
   IndianRupee,
-  Loader2,
-  Map,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -19,11 +17,13 @@ import { getCorridorImage } from "@/lib/media";
 import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
 import { DemoModeBadge } from "@/components/DemoModeBadge";
+import { TripsGridSkeleton } from "@/components/Skeletons";
+import { EmptyTripsIllustration } from "@/components/TravelIllustrations";
 import type { Trip } from "@/types";
 
 export default function TripsPage() {
   const [trips, setTrips] = useState<Trip[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -31,7 +31,8 @@ export default function TripsPage() {
   useEffect(() => {
     // 0ms instant paint from localStorage, then silently sync with backend
     const local = loadLocalTrips();
-    if (local.length > 0) setTrips(local);
+    setTrips(local);
+    setLoading(false);
 
     api
       .listTrips()
@@ -48,8 +49,7 @@ export default function TripsPage() {
       })
       .catch(() => {
         // Keep local trips cleanly visible with zero error noise
-      })
-      .finally(() => setLoading(false));
+      });
   }, []);
 
   async function handleSaveRename(id: number) {
@@ -99,31 +99,31 @@ export default function TripsPage() {
           )}
 
           {loading ? (
-            <div className="mt-12 flex items-center justify-center gap-2 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading saved trips...
-            </div>
+            <TripsGridSkeleton />
           ) : trips.length === 0 ? (
-            <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-12 text-center dark:border-slate-700 dark:bg-slate-800/50">
-              <Map className="mx-auto h-10 w-10 text-slate-300" />
-              <h2 className="mt-3 text-base font-bold text-slate-800 dark:text-white">
+            <div className="animate-fade-up mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center sm:p-12 dark:border-slate-700 dark:bg-slate-800/50">
+              <EmptyTripsIllustration className="mx-auto h-36 w-52" />
+              <h2 className="mt-2 text-base font-extrabold text-slate-800 dark:text-white">
                 No saved trips yet
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Generate your first itinerary in the AI Planner and click Save Trip.
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Generate your first itinerary in the Saarthi Planner and click Save Trip.
               </p>
               <Link
                 href="/planner"
-                className="mt-5 inline-flex rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-glow hover:bg-brand-700"
+                className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-glow transition hover:-translate-y-0.5 hover:bg-brand-700"
               >
+                <Plus className="h-4 w-4" />
                 Open Planner
               </Link>
             </div>
           ) : (
             <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-              {trips.map((trip) => (
+              {trips.map((trip, idx) => (
                 <article
                   key={trip.id}
-                  className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-card dark:border-slate-700 dark:bg-slate-800"
+                  style={{ animationDelay: `${Math.min(idx * 55, 280)}ms` }}
+                  className="animate-fade-up card-interactive overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:border-brand-300 hover:shadow-card dark:border-slate-700 dark:bg-slate-800"
                 >
                   <div className="relative h-36 w-full overflow-hidden">
                     <img

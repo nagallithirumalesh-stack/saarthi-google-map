@@ -15,6 +15,7 @@ import { api } from "@/lib/api";
 import { DemoModeBadge } from "@/components/DemoModeBadge";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
+import { CompassBadgeIllustration } from "@/components/TravelIllustrations";
 
 interface AppShellProps {
   title: string;
@@ -91,13 +92,7 @@ export function AppShell({ title, isDemoMode, children }: AppShellProps) {
       {/* Bottom status mini card for Saarthi routing mode */}
       <div className="mt-6 rounded-2xl border border-brand-100 bg-gradient-to-b from-brand-50 to-white p-3.5 text-center shadow-sm dark:border-slate-700 dark:from-slate-800 dark:to-slate-900">
         <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm dark:bg-slate-800">
-          <svg width="32" height="32" viewBox="0 0 40 40" fill="none">
-            <path d="M4 16L13.5 12V31L4 35V16Z" fill="#22C55E" />
-            <path d="M13.5 12L26.5 16V35L13.5 31V12Z" fill="#3B82F6" />
-            <path d="M26.5 16L36 12V31L26.5 35V16Z" fill="#0EA5E9" />
-            <path d="M20 4C16.1 4 13 7.1 13 11C13 16 20 23 20 23C20 23 27 16 27 11C27 7.1 23.9 4 20 4Z" fill="#EF4444" stroke="#fff" strokeWidth="1.5" />
-            <circle cx="20" cy="11" r="2.8" fill="#fff" />
-          </svg>
+          <CompassBadgeIllustration className="h-9 w-9" />
         </div>
         <p className="text-xs font-extrabold text-slate-900 dark:text-white">
           {effectiveDemo ? "Demo Mode" : "Production Live"}
@@ -188,7 +183,7 @@ export function AppShell({ title, isDemoMode, children }: AppShellProps) {
       {/* Demo Mode Info Modal */}
       {showDemoInfo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+          <div className="animate-pop-in w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
                 About Demo Mode

@@ -158,3 +158,114 @@ body {
 .animate-shimmer {
   animation: shimmerSlide 1.8s infinite;
 }
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes routeDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+@keyframes driftSlow {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(8px);
+  }
+}
+
+@keyframes skeletonWave {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-pop-in {
+  animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-route-dash {
+  stroke-dasharray: 7 7;
+  animation: routeDash 1.4s linear infinite;
+}
+
+.animate-drift-slow {
+  animation: driftSlow 7s ease-in-out infinite;
+}
+
+.anim-delay-1 {
+  animation-delay: 80ms;
+}
+
+.anim-delay-2 {
+  animation-delay: 160ms;
+}
+
+.anim-delay-3 {
+  animation-delay: 240ms;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #e8eef7 25%, #f6f9fe 50%, #e8eef7 75%);
+  background-size: 200% 100%;
+  animation: skeletonWave 1.5s ease-in-out infinite;
+}
+
+html.dark .skeleton {
+  background: linear-gradient(90deg, #1e293b 25%, #2b3a52 50%, #1e293b 75%);
+  background-size: 200% 100%;
+}
+
+.card-interactive {
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-pop-in,
+  .animate-route-dash,
+  .animate-drift-slow,
+  .animate-gentle-float,
+  .animate-route-draw,
+  .animate-vehicle-glide,
+  .animate-shimmer,
+  .skeleton {
+    animation: none !important;
+  }
+}

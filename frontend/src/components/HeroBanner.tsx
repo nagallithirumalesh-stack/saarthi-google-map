@@ -84,7 +84,7 @@ export function HeroBanner() {
                 type="text"
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
-                placeholder="To destination (Goa, Leh...)"
+                placeholder="To destination"
                 aria-label="Destination city"
                 className="h-9 w-full bg-transparent px-2.5 text-sm font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none dark:text-white"
               />
@@ -96,7 +96,7 @@ export function HeroBanner() {
                 value={days}
                 onChange={(e) => setDays(Number(e.target.value))}
                 aria-label="Trip duration"
-                className="h-full w-full cursor-pointer border-0 bg-transparent p-0 text-xs font-extrabold leading-none text-slate-800 outline-none sm:w-auto dark:text-white"
+                className="w-full cursor-pointer border-0 bg-transparent text-xs font-extrabold leading-normal text-slate-800 outline-none sm:w-auto dark:text-white"
               >
                 {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                   <option key={d} value={d} className="text-slate-900">

@@ -117,10 +117,10 @@ export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
             key={idx}
             className="w-[250px] shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-white sm:w-[272px] dark:border-slate-800 dark:bg-slate-900"
           >
-            <div className="h-28 animate-pulse bg-slate-200 dark:bg-slate-800" />
+            <div className="skeleton h-28 w-full" />
             <div className="space-y-2 p-3">
-              <div className="h-3.5 w-2/3 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="h-3 w-1/2 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+              <div className="skeleton h-3.5 w-2/3 rounded" />
+              <div className="skeleton h-3 w-1/2 rounded" />
             </div>
           </div>
         ))}
@@ -277,7 +277,7 @@ export function CorridorCards({ mode, onSelect }: CorridorCardsProps) {
           );
 
           const cardClasses =
-            "group w-[240px] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-card sm:w-[268px] dark:border-slate-700 dark:bg-slate-800/80";
+            "card-interactive group w-[240px] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200/90 bg-white text-left shadow-sm hover:border-brand-300 hover:shadow-card sm:w-[268px] dark:border-slate-700 dark:bg-slate-800/80";
 
           if (mode === "link") {
             return (
