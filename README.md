@@ -24,7 +24,7 @@ A **zero-cost (₹0 / $0)**, full-stack AI travel planning and road-trip recomme
 │   └── requirements.txt
 ├── frontend/
 │   ├── src/
-│   │   ├── app/          # Next.js App Router pages (/, /planner, /trips, /preferences)
+│   │   ├── app/          # Next.js App Router pages (/, /planner, /trips, /preferences, /login, /register, /forgot-password)
 │   │   ├── components/   # Navbar, BottomNav, AppShell, RouteMap, TripInsights, CorridorCards, SpotlightDestinations, TravelIllustrations, Skeletons, PlanningLoader
 │   │   ├── lib/          # Typed API client, instantPlanner, localStore, weather, live pricing & Firebase helpers
 │   │   └── types/        # Shared TypeScript interfaces
@@ -70,7 +70,7 @@ npm run dev
 cd backend
 pytest -v
 
-# Frontend production build + TypeScript check (9 static routes)
+# Frontend production build + TypeScript check (12 static routes)
 cd frontend
 npm run typecheck
 npm run build

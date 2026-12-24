@@ -10,6 +10,8 @@ import {
   CloudSun,
   Compass,
   Home,
+  LogIn,
+  LogOut,
   Map,
   Menu,
   SlidersHorizontal,
@@ -17,6 +19,9 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { clearAuth, getStoredUser } from "@/lib/auth";
+import { signOutFirebase } from "@/lib/firebase";
+import type { User } from "@/types";
 import { DemoModeBadge } from "@/components/DemoModeBadge";
 import { SaarthiLogo } from "@/components/SaarthiLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -42,6 +47,19 @@ export function Navbar({ isDemoMode }: NavbarProps) {
   const [alerts, setAlerts] = useState<LiveAlert[]>([]);
   const [unreadAlerts, setUnreadAlerts] = useState(false);
   const [showNotice, setShowNotice] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
+
+  useEffect(() => {
+    setCurrentUser(getStoredUser());
+  }, [pathname]);
+
+  async function handleSignOut() {
+    clearAuth();
+    await signOutFirebase();
+    setCurrentUser(null);
+    setShowAccountMenu(false);
+  }
 
   useEffect(() => {
     if (typeof isDemoMode === "boolean") {
@@ -288,6 +306,57 @@ export function Navbar({ isDemoMode }: NavbarProps) {
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
+
+          {/* Optional account pill — never blocks guest browsing */}
+          {currentUser ? (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowAccountMenu((v) => !v)}
+                aria-label="Account menu"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white shadow-sm transition hover:bg-brand-700"
+                title={currentUser.full_name}
+              >
+                {(currentUser.full_name || "S").charAt(0).toUpperCase()}
+              </button>
+              {showAccountMenu && (
+                <div className="animate-pop-in absolute right-0 top-11 z-50 w-56 rounded-2xl border border-slate-200 bg-white p-3 text-xs shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+                  <p className="truncate font-extrabold text-slate-900 dark:text-white">
+                    {currentUser.full_name}
+                  </p>
+                  <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                    {currentUser.email}
+                  </p>
+                  <div className="mt-2.5 space-y-1 border-t border-slate-100 pt-2 dark:border-slate-800">
+                    <Link
+                      href="/preferences"
+                      onClick={() => setShowAccountMenu(false)}
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      Preferences
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleSignOut()}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Sign Out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="hidden h-9 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 text-xs font-bold text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-600 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              Sign In
+            </Link>
+          )}
 
           {pathname !== "/" && pathname !== "/planner" && (
             <Link

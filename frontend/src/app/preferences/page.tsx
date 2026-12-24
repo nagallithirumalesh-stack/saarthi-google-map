@@ -1,11 +1,16 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import {
+  ArrowRight,
   Check,
   Compass,
   Landmark,
   Loader2,
+  LogIn,
+  LogOut,
   Mountain,
   Save,
   Sparkles,
@@ -14,11 +19,13 @@ import {
   Zap,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { clearAuth, getStoredUser } from "@/lib/auth";
+import { signOutFirebase } from "@/lib/firebase";
 import { loadLocalPreferences, saveLocalPreferences } from "@/lib/localStore";
 import { AppShell } from "@/components/AppShell";
 import { AuthGuard } from "@/components/AuthGuard";
 import { CompassBadgeIllustration } from "@/components/TravelIllustrations";
-import type { BudgetTier, TravelStyle } from "@/types";
+import type { BudgetTier, TravelStyle, User } from "@/types";
 
 const BUDGET_TIERS: { value: BudgetTier; label: string; range: string }[] = [
   { value: "budget", label: "Budget", range: "₹1k–2k / night" },
@@ -56,7 +63,12 @@ const CURRENCIES = [
   { code: "EUR", symbol: "€", label: "EUR" },
 ];
 
-export default function PreferencesPage() {
+function PreferencesContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const isOnboarding = searchParams.get("onboarding") === "1";
+
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [budgetTier, setBudgetTier] = useState<BudgetTier>("moderate");
   const [travelStyle, setTravelStyle] = useState<TravelStyle>("balanced");
   const [interests, setInterests] = useState<string[]>(["scenic", "food", "culture"]);
@@ -66,6 +78,7 @@ export default function PreferencesPage() {
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
+    setCurrentUser(getStoredUser());
     const local = loadLocalPreferences();
     setBudgetTier(local.budget_tier);
     setTravelStyle(local.travel_style);
@@ -116,24 +129,50 @@ export default function PreferencesPage() {
       text: "Saved — future Saarthi plans will adapt automatically.",
     });
     setSaving(false);
+    if (isOnboarding) {
+      setTimeout(() => router.push("/planner"), 450);
+    }
+  }
+
+  async function handleSignOut() {
+    clearAuth();
+    await signOutFirebase();
+    setCurrentUser(null);
   }
 
   return (
     <AuthGuard>
       <AppShell title="Profile & Preferences">
         <div className="mx-auto max-w-2xl space-y-4">
+          {isOnboarding && (
+            <div className="animate-pop-in flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/80 px-4 py-3 text-xs text-brand-900 dark:border-brand-800 dark:bg-brand-950/40 dark:text-sky-200">
+              <div>
+                <p className="font-extrabold">Welcome to Saarthi — Quick Setup</p>
+                <p className="mt-0.5 text-[11px] opacity-85">
+                  Pick your preferred budget, travel style, and interests, then save to start planning.
+                </p>
+              </div>
+              <Link
+                href="/planner"
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-600 px-3.5 py-1.5 font-bold text-white hover:bg-brand-700"
+              >
+                Skip to Planner <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+          )}
+
           {/* Clean Profile Summary Card */}
           <section className="animate-fade-up flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-soft sm:p-6 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex min-w-0 items-center gap-3.5">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-lg font-extrabold text-white shadow-glow">
-                S
+                {(currentUser?.full_name || "S").charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0">
                 <h1 className="truncate text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
-                  Saarthi Traveler
+                  {currentUser?.full_name || "Saarthi Traveler"}
                 </h1>
                 <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                  Instant planning preferences — no account required
+                  {currentUser?.email || "Guest mode — sign in optionally to sync across devices"}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-bold">
                   <span className="rounded-full bg-brand-50 px-2 py-0.5 capitalize text-brand-700 dark:bg-brand-900/40 dark:text-sky-300">
@@ -148,7 +187,27 @@ export default function PreferencesPage() {
                 </div>
               </div>
             </div>
-            <CompassBadgeIllustration className="hidden h-12 w-12 sm:block" />
+            <div className="flex items-center gap-2.5">
+              {currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 text-xs font-bold text-rose-600 transition hover:border-rose-200 hover:bg-rose-50 dark:border-slate-700 dark:hover:bg-rose-950/40"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 text-xs font-bold text-slate-700 transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:text-slate-200"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  Sign In
+                </Link>
+              )}
+              <CompassBadgeIllustration className="hidden h-11 w-11 sm:block" />
+            </div>
           </section>
 
           {/* Main Preferences Card */}
@@ -356,5 +415,19 @@ export default function PreferencesPage() {
         </div>
       </AppShell>
     </AuthGuard>
+  );
+}
+
+export default function PreferencesPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
+          Loading preferences...
+        </div>
+      }
+    >
+      <PreferencesContent />
+    </Suspense>
   );
 }
